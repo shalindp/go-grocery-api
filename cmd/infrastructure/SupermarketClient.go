@@ -22,7 +22,7 @@ type SupermarketClientSettings struct {
 
 type SupermarketRequest struct {
 	Request      *http.Request
-	RawResult    chan []byte
+	RawResult    []byte
 	Result       chan interface{}
 	ResponseType interface{}
 }
@@ -109,8 +109,6 @@ func (receiver *SupermarketClient) processJobs() {
 							println("failed to unmarshal response:", err)
 						}
 						j.Result <- j.ResponseType
-					} else {
-						j.RawResult <- body
 					}
 				}(job)
 			}

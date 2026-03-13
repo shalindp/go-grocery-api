@@ -25,8 +25,6 @@ func (receiver *ProductsController) RegisterPaths() {
 
 		result := <-request.Result
 
-		close(request.RawResult)
-
 		println("[ProductsController] Got result:", result)
 		return c.JSON(200, result)
 	})

@@ -52,7 +52,6 @@ func (receiver *WoolworthsClient) GetCategories() SupermarketRequest {
 	var response woolworths.CategoryResponse
 	supermarketRequest := SupermarketRequest{
 		Request:      req,
-		RawResult:    make(chan []byte),
 		Result:       make(chan interface{}),
 		ResponseType: &response,
 	}
