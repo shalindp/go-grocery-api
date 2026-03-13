@@ -23,11 +23,12 @@ func (receiver *ProductsController) RegisterPaths() {
 		request := (*receiver.woolworthsClient).GetCategories()
 		println("[ProductsController] Waiting for result")
 
-		r := <-request.RawResult
+		result := <-request.Result
+
 		close(request.RawResult)
 
-		println("[ProductsController] Got result:", r)
-		return c.JSON(200, r)
+		println("[ProductsController] Got result:", result)
+		return c.JSON(200, result)
 	})
 }
 

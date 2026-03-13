@@ -1,6 +1,7 @@
 package infrastructure
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"sync"
@@ -20,8 +21,10 @@ type SupermarketClientSettings struct {
 }
 
 type SupermarketRequest struct {
-	Request   *http.Request
-	RawResult chan []byte
+	Request      *http.Request
+	RawResult    chan []byte
+	Result       chan interface{}
+	ResponseType interface{}
 }
 
 type SupermarketClient struct {
@@ -100,7 +103,15 @@ func (receiver *SupermarketClient) processJobs() {
 					}
 
 					println("[processJobs] Sending result for:", resp, op)
-					j.RawResult <- body
+
+					if j.ResponseType != nil {
+						if err := json.Unmarshal(body, j.ResponseType); err != nil {
+							println("failed to unmarshal response:", err)
+						}
+						j.Result <- j.ResponseType
+					} else {
+						j.RawResult <- body
+					}
 				}(job)
 			}
 			wg.Wait()

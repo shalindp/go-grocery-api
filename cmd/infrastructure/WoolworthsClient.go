@@ -1,6 +1,7 @@
 package infrastructure
 
 import (
+	"GroceryGoApi/cmd/infrastructure/models/woolworths"
 	"context"
 	"fmt"
 	"net/http"
@@ -47,9 +48,13 @@ func (receiver *WoolworthsClient) GetCategories() SupermarketRequest {
 	}
 
 	receiver.supermarketClient.AddHeaders(req)
+
+	var response woolworths.CategoryResponse
 	supermarketRequest := SupermarketRequest{
-		Request:   req,
-		RawResult: make(chan []byte),
+		Request:      req,
+		RawResult:    make(chan []byte),
+		Result:       make(chan interface{}),
+		ResponseType: &response,
 	}
 	receiver.supermarketClient.QueueJob(supermarketRequest)
 	return supermarketRequest
