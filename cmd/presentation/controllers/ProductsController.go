@@ -18,19 +18,15 @@ func (receiver *ProductsController) RegisterPaths() {
 	})
 
 	receiver.server.GET("/products", func(c *echo.Context) error {
-		ed := infrastructure.FakeApiContext{
-			Url:     "woolies",
-			Method:  "get",
-			Headers: nil,
-			Cookies: nil,
-			Body:    "",
-			Result:  make(chan string),
-		}
 
-		(*receiver.woolworthsClient).QueueJob(ed)
+		println("[ProductsController] Queueing job")
+		request := (*receiver.woolworthsClient).GetCategories()
+		println("[ProductsController] Waiting for result")
 
-		r := <-ed.Result
+		r := <-request.RawResult
+		close(request.RawResult)
 
+		println("[ProductsController] Got result:", r)
 		return c.JSON(200, r)
 	})
 }

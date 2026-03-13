@@ -1,14 +1,32 @@
 package infrastructure
 
+import (
+	"context"
+	"fmt"
+	"net/http"
+)
+
 type WoolworthsClient struct {
 	supermarketClient SupermarketClient
 }
 
-func NewWoolworthsClient(settings SupermarketClientSettings) ISupermarketClient {
+func NewWoolworthsClient(httpClient *http.Client) ISupermarketClient {
 	client := &WoolworthsClient{
 		supermarketClient: SupermarketClient{
-			settings: settings,
-			jobQueue: make(chan FakeApiContext, 100),
+			httpClient: httpClient,
+			settings: SupermarketClientSettings{
+				DelayBetweenMs: 300,
+				BatchSize:      3,
+				baseUrl:        "https://www.woolworths.co.nz",
+				headers: map[string]string{
+					"Content-Type":     "application/json",
+					"Accept":           "application/json",
+					"User-Agent":       "api-client/1.0",
+					"x-requested-with": "OnlineShopping.WebApp",
+				},
+				cookies: nil,
+			},
+			jobQueue: make(chan SupermarketRequest, 100),
 		},
 	}
 
@@ -16,6 +34,27 @@ func NewWoolworthsClient(settings SupermarketClientSettings) ISupermarketClient 
 	return client
 }
 
-func (receiver *WoolworthsClient) QueueJob(fakeApiContext FakeApiContext) {
-	receiver.supermarketClient.QueueJob(fakeApiContext)
+func (receiver *WoolworthsClient) QueueJob(supermarketRequest SupermarketRequest) {
+	receiver.supermarketClient.QueueJob(supermarketRequest)
+}
+
+func (receiver *WoolworthsClient) GetCategories() SupermarketRequest {
+	url := fmt.Sprintf("%s/api/v1/shell", receiver.supermarketClient.settings.baseUrl)
+
+	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
+	if err != nil {
+		_ = fmt.Errorf("failed to create shell request: %w", err)
+	}
+
+	receiver.supermarketClient.AddHeaders(req)
+	supermarketRequest := SupermarketRequest{
+		Request:   req,
+		RawResult: make(chan []byte),
+	}
+	receiver.supermarketClient.QueueJob(supermarketRequest)
+	return supermarketRequest
+}
+
+func (receiver *WoolworthsClient) GetProducts() {
+
 }

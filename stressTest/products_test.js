@@ -17,7 +17,7 @@ export const options = {
   },
 };
 
-const BASE_URL = __ENV.BASE_URL || 'http://localhost:1323';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:1324';
 
 export default function () {
   const url = `${BASE_URL}/products`;
