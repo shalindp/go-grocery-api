@@ -1,0 +1,10 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "sqlc/full-queries.sql"
+    schema: "sqlc/full-schema.sql"
+    gen:
+      go:
+        package: "db"
+        out: "sqlc-gen"
+        sql_package: "pgx/v5"

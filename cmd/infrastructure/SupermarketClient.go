@@ -1,15 +1,18 @@
 package infrastructure
 
 import (
+	"GroceryGoApi/cmd/infrastructure/models/common"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"sync"
 	"time"
 )
 
 type ISupermarketClient interface {
-	GetCategories() SupermarketRequest
+	GetCategories() *[]*common.SuperMarketCategory
+	GetProducts() SupermarketRequest
 }
 
 type SupermarketClientSettings struct {
@@ -95,14 +98,17 @@ func (receiver *SupermarketClient) processJobs() {
 				go func(j SupermarketRequest) {
 					defer wg.Done()
 					// process the job (e.g. make the API call)
-					resp, op := receiver.httpClient.Do(j.Request)
+					resp, _ := receiver.httpClient.Do(j.Request)
 					defer resp.Body.Close()
 					body, err := io.ReadAll(resp.Body)
 					if err != nil {
 						println("failed to read response: %w", j.Request.URL.Path, err)
 					}
 
-					println("[processJobs] Sending result for:", resp, op)
+					println("[processJobs] Sending result for:", j.Request.URL.RawQuery, "status code:", resp.StatusCode)
+					if resp.StatusCode != http.StatusOK {
+						log.Fatal("received non-success status code:", resp.StatusCode, "for request:", j.Request.URL.Path)
+					}
 
 					if j.ResponseType != nil {
 						if err := json.Unmarshal(body, j.ResponseType); err != nil {

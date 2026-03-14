@@ -20,7 +20,7 @@ func (receiver *ProductsController) RegisterPaths() {
 	receiver.server.GET("/products", func(c *echo.Context) error {
 
 		println("[ProductsController] Queueing job")
-		request := (*receiver.woolworthsClient).GetCategories()
+		request := (*receiver.woolworthsClient).GetProducts()
 		println("[ProductsController] Waiting for result")
 
 		result := <-request.Result
