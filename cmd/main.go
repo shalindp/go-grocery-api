@@ -1,25 +1,44 @@
 package main
 
 import (
-	"GroceryGoApi/cmd/infrastructure"
-	"GroceryGoApi/cmd/presentation/controllers"
 	"net/http"
+
+	"GroceryGoApi/cmd/infrastructure"
+	"GroceryGoApi/cmd/logger"
+	"GroceryGoApi/cmd/presentation/controllers"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 )
 
 func main() {
+	logger.Init()
+
 	server := echo.New()
-	server.Use(middleware.RequestLogger())
+	server.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
+		LogStatus:  true,
+		LogMethod:  true,
+		LogURI:     true,
+		LogLatency: true,
+		LogValuesFunc: func(c *echo.Context, v middleware.RequestLoggerValues) error {
+			logger.Log.Info().
+				Str("method", v.Method).
+				Str("uri", v.URI).
+				Int("status", v.Status).
+				Dur("latency", v.Latency).
+				Msg("request")
+			return nil
+		},
+	}))
 
 	httpClient := &http.Client{}
-	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient)
+	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient, logger.GetLogger())
 
 	productsController := controllers.NewProductsController(server, &woolworthsClient)
 	productsController.RegisterPaths()
 
+	logger.Log.Info().Msg("Starting server on port 1324")
 	if err := server.Start(":1324"); err != nil {
-		server.Logger.Error("failed to start server", "error", err)
+		logger.Log.Error().Err(err).Msg("failed to start server")
 	}
 }

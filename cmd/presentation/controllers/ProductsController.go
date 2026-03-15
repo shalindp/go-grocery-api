@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"GroceryGoApi/cmd/infrastructure"
+	"GroceryGoApi/cmd/logger"
 
 	"github.com/labstack/echo/v5"
 )
@@ -19,13 +20,13 @@ func (receiver *ProductsController) RegisterPaths() {
 
 	receiver.server.GET("/products", func(c *echo.Context) error {
 
-		println("[ProductsController] Queueing job")
+		logger.Log.Info().Msg("queueing job")
 		request := (*receiver.woolworthsClient).GetProducts()
-		println("[ProductsController] Waiting for result")
+		logger.Log.Info().Msg("waiting for result")
 
 		result := <-request.Result
 
-		println("[ProductsController] Got result:", result)
+		logger.Log.Info().Msg("got result")
 		return c.JSON(200, result)
 	})
 }

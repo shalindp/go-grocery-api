@@ -4,10 +4,11 @@ import (
 	"GroceryGoApi/cmd/infrastructure/models/common"
 	"encoding/json"
 	"io"
-	"log"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/rs/zerolog"
 )
 
 type ISupermarketClient interface {
@@ -25,6 +26,7 @@ type SupermarketClientSettings struct {
 
 type SupermarketRequest struct {
 	Request      *http.Request
+	Response     *http.Response
 	RawResult    []byte
 	Result       chan interface{}
 	ResponseType interface{}
@@ -32,6 +34,7 @@ type SupermarketRequest struct {
 
 type SupermarketClient struct {
 	httpClient *http.Client
+	logger     *zerolog.Logger
 	settings   SupermarketClientSettings
 	jobQueue   chan SupermarketRequest
 }
@@ -97,23 +100,23 @@ func (receiver *SupermarketClient) processJobs() {
 				wg.Add(1)
 				go func(j SupermarketRequest) {
 					defer wg.Done()
-					// process the job (e.g. make the API call)
 					resp, _ := receiver.httpClient.Do(j.Request)
 					defer resp.Body.Close()
 					body, err := io.ReadAll(resp.Body)
 					if err != nil {
-						println("failed to read response: %w", j.Request.URL.Path, err)
+						receiver.logger.Error().Err(err).Str("path", j.Request.URL.Path).Msg("failed to read response")
 					}
 
-					println("[processJobs] Sending result for:", j.Request.URL.RawQuery, "status code:", resp.StatusCode)
+					receiver.logger.Debug().Str("query", j.Request.URL.RawQuery).Int("status", resp.StatusCode).Msg("sending result")
 					if resp.StatusCode != http.StatusOK {
-						log.Fatal("received non-success status code:", resp.StatusCode, "for request:", j.Request.URL.Path)
+						receiver.logger.Fatal().Int("status", resp.StatusCode).Str("path", j.Request.URL.Path).Msg("received non-success status code")
 					}
 
 					if j.ResponseType != nil {
 						if err := json.Unmarshal(body, j.ResponseType); err != nil {
-							println("failed to unmarshal response:", err)
+							receiver.logger.Error().Err(err).Msg("failed to unmarshal response")
 						}
+						j.Response = resp
 						j.Result <- j.ResponseType
 					}
 				}(job)
