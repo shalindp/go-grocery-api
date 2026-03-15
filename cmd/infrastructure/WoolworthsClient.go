@@ -62,13 +62,13 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory
 
 	var response responses.CategoryResponse
 	supermarketRequest := SupermarketRequest{
-		Request:      req,
-		Result:       make(chan interface{}),
-		ResponseType: &response,
+		Request:   req,
+		ParseType: &response,
+		Result:    make(chan SupermarketResult),
 	}
 	receiver.supermarketClient.QueueJob(supermarketRequest)
 	<-supermarketRequest.Result
-	woolworthsCategories := supermarketRequest.ResponseType.(*responses.CategoryResponse)
+	woolworthsCategories := supermarketRequest.ParseType.(*responses.CategoryResponse)
 
 	result := mappers.MapWoolWoolworthsCategoryToSupermarketCategory(woolworthsCategories)
 	return result
@@ -96,9 +96,9 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 
 			var response responses.ProductsResponse
 			supermarketRequest := SupermarketRequest{
-				Request:      req,
-				Result:       make(chan interface{}),
-				ResponseType: &response,
+				Request:   req,
+				Result:    make(chan SupermarketResult),
+				ParseType: &response,
 			}
 			receiver.supermarketClient.QueueJob(supermarketRequest)
 			pendingRequests = append(pendingRequests, supermarketRequest)
@@ -113,7 +113,7 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 
 	for _, request := range pendingRequests {
 		<-request.Result
-		woolworthsCategoryProducts := request.ResponseType.(*responses.ProductsResponse)
+		woolworthsCategoryProducts := request.ParseType.(*responses.ProductsResponse)
 		allProducts = append(allProducts, woolworthsCategoryProducts.Product.Items...)
 	}
 	return SupermarketRequest{}
@@ -137,12 +137,16 @@ func (receiver *WoolworthsClient) CreateSessionForRegion(regionId string) Superm
 	}
 
 	supermarketRequest := SupermarketRequest{
-		Request:      req,
-		Result:       make(chan interface{}),
-		ResponseType: &responses.WoolworthsRegionResponse{},
+		Request:   req,
+		Result:    make(chan SupermarketResult),
+		ParseType: &responses.WoolworthsRegionResponse{},
 	}
 	receiver.supermarketClient.QueueJob(supermarketRequest)
-	<-supermarketRequest.Result
+	response := <-supermarketRequest.Result
+
+	responseValue := response.Value
+	responseHeaders := response.HttpResponse.Header
+	println(responseValue, responseHeaders)
 
 	return SupermarketRequest{}
 }

@@ -25,11 +25,14 @@ type SupermarketClientSettings struct {
 }
 
 type SupermarketRequest struct {
-	Request      *http.Request
-	Response     *http.Response
-	RawResult    []byte
-	Result       chan interface{}
-	ResponseType interface{}
+	Request   *http.Request
+	ParseType interface{}
+	Result    chan SupermarketResult
+}
+
+type SupermarketResult struct {
+	HttpResponse *http.Response
+	Value        interface{}
 }
 
 type SupermarketClient struct {
@@ -112,12 +115,17 @@ func (receiver *SupermarketClient) processJobs() {
 						receiver.logger.Fatal().Int("status", resp.StatusCode).Str("path", j.Request.URL.Path).Msg("received non-success status code")
 					}
 
-					if j.ResponseType != nil {
-						if err := json.Unmarshal(body, j.ResponseType); err != nil {
+					if j.ParseType != nil {
+						if err := json.Unmarshal(body, j.ParseType); err != nil {
 							receiver.logger.Error().Err(err).Msg("failed to unmarshal response")
 						}
-						j.Response = resp
-						j.Result <- j.ResponseType
+
+						t := SupermarketResult{
+							HttpResponse: resp,
+							Value:        j.ParseType,
+						}
+
+						j.Result <- t
 					}
 				}(job)
 			}
@@ -126,8 +134,8 @@ func (receiver *SupermarketClient) processJobs() {
 	}()
 }
 
-func (receiver *SupermarketClient) QueueJob(fakeApiContext SupermarketRequest) {
-	receiver.jobQueue <- fakeApiContext
+func (receiver *SupermarketClient) QueueJob(supermarketRequest SupermarketRequest) {
+	receiver.jobQueue <- supermarketRequest
 }
 
 func (receiver *SupermarketClient) AddHeaders(req *http.Request) {

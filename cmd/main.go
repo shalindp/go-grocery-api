@@ -34,7 +34,10 @@ func main() {
 	httpClient := &http.Client{}
 	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient, logger.GetLogger())
 
+	storeController := controllers.NewStoreController(server, &woolworthsClient)
 	productsController := controllers.NewProductsController(server, &woolworthsClient)
+
+	storeController.RegisterPaths()
 	productsController.RegisterPaths()
 
 	logger.Log.Info().Msg("Starting server on port 1324")
