@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"GroceryGoApi/cmd/infrastructure"
+	"GroceryGoApi/cmd/presentation/models/requests"
 
 	"github.com/labstack/echo/v5"
 )
@@ -20,6 +21,17 @@ func (receiver *ProductsController) RegisterPaths() {
 		result := <-request.Result
 		return c.JSON(200, result)
 	})
+
+	api.POST("/price", func(c *echo.Context) error {
+		req := new(requests.ProductPriceRequest)
+		if err := c.Bind(req); err != nil {
+			return c.JSON(400, map[string]string{"error": "invalid request"})
+		}
+
+		result := (*receiver.woolworthsClient).GetProductPrice(req.StoreId, req.StoreSku)
+		return c.JSON(200, result)
+	})
+
 }
 
 func NewProductsController(server *echo.Echo, client *infrastructure.ISupermarketClient) *ProductsController {

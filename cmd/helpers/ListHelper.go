@@ -7,3 +7,12 @@ func SumField[T any](items []T, getField func(T) int) int {
 	}
 	return sum
 }
+
+func Find[T any](slice []T, predicate func(T) bool) *T {
+	for i := range slice {
+		if predicate(slice[i]) {
+			return &slice[i]
+		}
+	}
+	return nil
+}

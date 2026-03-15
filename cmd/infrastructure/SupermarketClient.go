@@ -13,6 +13,7 @@ import (
 
 type ISupermarketClient interface {
 	GetCategories() *[]*common.SuperMarketCategory
+	GetProductPrice(storeId string, storeSKu string) *common.Price
 	GetProducts() SupermarketRequest
 }
 

@@ -1,6 +1,7 @@
 package infrastructure
 
 import (
+	"GroceryGoApi/cmd/helpers"
 	"GroceryGoApi/cmd/infrastructure/mappers"
 	"GroceryGoApi/cmd/infrastructure/models/common"
 	"GroceryGoApi/cmd/infrastructure/models/responses"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"strconv"
 
 	"github.com/rs/zerolog"
 )
@@ -67,15 +69,14 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory
 		Result:    make(chan SupermarketResult),
 	}
 	receiver.supermarketClient.QueueJob(supermarketRequest)
-	<-supermarketRequest.Result
-	woolworthsCategories := supermarketRequest.ParseType.(*responses.CategoryResponse)
+	result := <-supermarketRequest.Result
+	woolworthsCategories := result.Value.(*responses.CategoryResponse)
 
-	result := mappers.MapWoolWoolworthsCategoryToSupermarketCategory(woolworthsCategories)
-	return result
+	return mappers.MapWoolWoolworthsCategoryToSupermarketCategory(woolworthsCategories)
 }
 
 func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
-	receiver.CreateSessionForRegion("480066")
+	//receiver.GetPrice("480066", "324762")
 	categories := receiver.GetCategories()
 	var allProducts []responses.ItemResponse
 	var pendingRequests []SupermarketRequest
@@ -119,7 +120,47 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 	return SupermarketRequest{}
 }
 
-func (receiver *WoolworthsClient) CreateSessionForRegion(regionId string) SupermarketRequest {
+func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku string) *common.Price {
+	session := receiver.createSessionForRegion(storeId)
+	aga := &http.Cookie{
+		Name:  "aga",
+		Value: session.Aga,
+	}
+
+	aspNet := &http.Cookie{
+		Name:  "ASP.NET_SessionId",
+		Value: session.ASPNET,
+	}
+
+	url := fmt.Sprintf("%s/api/v1/products/%s", receiver.supermarketClient.settings.baseUrl, storeSku)
+
+	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
+	if err != nil {
+		receiver.supermarketClient.logger.Error().Err(err).Msg("failed to create price request")
+	}
+	receiver.supermarketClient.AddHeaders(req)
+	req.AddCookie(aga)
+	req.AddCookie(aspNet)
+
+	var response responses.WoolworthsPriceResponse
+	supermarketRequest := SupermarketRequest{
+		Request:   req,
+		Result:    make(chan SupermarketResult),
+		ParseType: &response,
+	}
+	receiver.supermarketClient.QueueJob(supermarketRequest)
+
+	result := <-supermarketRequest.Result
+	woolworthsPriceResponse := result.Value.(*responses.WoolworthsPriceResponse)
+
+	if storeId != strconv.Itoa(woolworthsPriceResponse.Context.Fulfillment.StoreId) {
+		receiver.supermarketClient.logger.Error().Str("requestedStoreId", storeId).Int("responseStoreId", woolworthsPriceResponse.Context.Fulfillment.StoreId).Msg("store id in price response does not match requested store id")
+	}
+
+	return mappers.MapWoolworthsPrice(woolworthsPriceResponse, &storeId)
+}
+
+func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *common.Session {
 	url := fmt.Sprintf("%s/api/v1/fulfilment/my/pickup-addresses", receiver.supermarketClient.settings.baseUrl)
 
 	payload := map[string]string{
@@ -142,11 +183,23 @@ func (receiver *WoolworthsClient) CreateSessionForRegion(regionId string) Superm
 		ParseType: &responses.WoolworthsRegionResponse{},
 	}
 	receiver.supermarketClient.QueueJob(supermarketRequest)
-	response := <-supermarketRequest.Result
+	result := <-supermarketRequest.Result
+	woolworthsRegion := result.Value.(*responses.WoolworthsRegionResponse)
 
-	responseValue := response.Value
-	responseHeaders := response.HttpResponse.Header
-	println(responseValue, responseHeaders)
+	aga := helpers.Find(result.HttpResponse.Cookies(), func(c *http.Cookie) bool {
+		return c.Name == "aga"
+	})
 
-	return SupermarketRequest{}
+	c := result.HttpResponse.Cookies()
+	println(c)
+	aspnet := helpers.Find(result.HttpResponse.Cookies(), func(c *http.Cookie) bool {
+		return c.Name == "ASP.NET_SessionId"
+	})
+
+	if aga == nil || aspnet == nil {
+		receiver.supermarketClient.logger.Error().Msg("failed to find aga or asp.net_SessionId cookie in session response")
+		return nil
+	}
+
+	return mappers.MapWoolworthsSession(woolworthsRegion, &(*aga).Value, &(*aspnet).Value)
 }
