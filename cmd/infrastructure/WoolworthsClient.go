@@ -190,8 +190,6 @@ func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *commo
 		return c.Name == "aga"
 	})
 
-	c := result.HttpResponse.Cookies()
-	println(c)
 	aspnet := helpers.Find(result.HttpResponse.Cookies(), func(c *http.Cookie) bool {
 		return c.Name == "ASP.NET_SessionId"
 	})
