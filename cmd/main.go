@@ -30,6 +30,7 @@ func main() {
 			return nil
 		},
 	}))
+	server.Use(logger.RequestBodyLogger)
 
 	httpClient := &http.Client{}
 	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient, logger.GetLogger())
