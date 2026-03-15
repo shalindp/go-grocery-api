@@ -3,8 +3,10 @@ package infrastructure
 import (
 	"GroceryGoApi/cmd/infrastructure/mappers"
 	"GroceryGoApi/cmd/infrastructure/models/common"
-	"GroceryGoApi/cmd/infrastructure/models/woolworths"
+	"GroceryGoApi/cmd/infrastructure/models/responses"
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"math"
 	"net/http"
@@ -55,7 +57,7 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory
 		_ = fmt.Errorf("failed to create shell request: %w", err)
 	}
 
-	var response woolworths.CategoryResponse
+	var response responses.CategoryResponse
 	supermarketRequest := SupermarketRequest{
 		Request:      req,
 		Result:       make(chan interface{}),
@@ -63,7 +65,7 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory
 	}
 	receiver.supermarketClient.QueueJob(supermarketRequest)
 	<-supermarketRequest.Result
-	woolworthsCategories := supermarketRequest.ResponseType.(*woolworths.CategoryResponse)
+	woolworthsCategories := supermarketRequest.ResponseType.(*responses.CategoryResponse)
 
 	result := mappers.MapWoolWoolworthsCategoryToSupermarketCategory(woolworthsCategories)
 	return result
@@ -71,7 +73,7 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory
 
 func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 	categories := receiver.GetCategories()
-	var allProducts []woolworths.Item
+	var allProducts []responses.ItemResponse
 	var pendingRequests []SupermarketRequest
 
 	for _, category := range *categories {
@@ -85,10 +87,10 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 			req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
 			receiver.supermarketClient.AddHeaders(req)
 			if err != nil {
-				_ = fmt.Errorf("failed to create woolworths product request: %w", err)
+				_ = fmt.Errorf("failed to create responses product request: %w", err)
 			}
 
-			var response woolworths.ProductsResponse
+			var response responses.ProductsResponse
 			supermarketRequest := SupermarketRequest{
 				Request:      req,
 				Result:       make(chan interface{}),
@@ -107,8 +109,28 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 
 	for _, request := range pendingRequests {
 		<-request.Result
-		woolworthsCategoryProducts := request.ResponseType.(*woolworths.ProductsResponse)
+		woolworthsCategoryProducts := request.ResponseType.(*responses.ProductsResponse)
 		allProducts = append(allProducts, woolworthsCategoryProducts.Product.Items...)
 	}
 	return SupermarketRequest{}
+}
+
+func (receiver *WoolworthsClient) CreateSessionForRegion(regionId string) SupermarketRequest {
+	const url = "https://www.woolworths.co.nz/api/v1/fulfilment/my/pickup-addresses"
+
+	payload := map[string]string{
+		"addressId": regionId,
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		_ = fmt.Errorf("failed to marshal session payload: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(context.Background(), "GET", url, bytes.NewBuffer(body))
+	receiver.supermarketClient.AddHeaders(req)
+	if err != nil {
+		_ = fmt.Errorf("failed to create shell request: %w", err)
+	}
+
 }

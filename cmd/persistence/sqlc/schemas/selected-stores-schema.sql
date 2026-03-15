@@ -11,5 +11,5 @@ create table selected_stores
         references app_user (app_user_id)
         on delete cascade,
 
-    constraint storeNameCheck check (store_name in ('woolworths', 'paknsave', 'newworld'))
+    constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
 );

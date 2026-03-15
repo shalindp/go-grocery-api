@@ -20,5 +20,5 @@ create table store_product
     created_utc      timestamptz  not null default now(),
     last_updated_utc timestamptz  not null default now(),
 
-    constraint storeNameCheck check (store_name in ('woolworths', 'paknsave', 'newworld'))
+    constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
 );

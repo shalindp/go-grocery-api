@@ -13,8 +13,8 @@ func main() {
 	server := echo.New()
 	server.Use(middleware.RequestLogger())
 
-	htttpClient := &http.Client{}
-	woolworthsClient := infrastructure.NewWoolworthsClient(htttpClient)
+	httpClient := &http.Client{}
+	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient)
 
 	productsController := controllers.NewProductsController(server, &woolworthsClient)
 	productsController.RegisterPaths()

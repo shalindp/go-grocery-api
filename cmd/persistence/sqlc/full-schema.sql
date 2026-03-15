@@ -41,7 +41,7 @@ create table selected_stores
         references app_user (app_user_id)
         on delete cascade,
 
-    constraint storeNameCheck check (store_name in ('woolworths', 'paknsave', 'newworld'))
+    constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
 );
 drop table if exists product;
 
@@ -83,7 +83,7 @@ create table store_product
     created_utc      timestamptz  not null default now(),
     last_updated_utc timestamptz  not null default now(),
 
-    constraint storeNameCheck check (store_name in ('woolworths', 'paknsave', 'newworld'))
+    constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
 );
 drop table if exists product_store_product;
 
