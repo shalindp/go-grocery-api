@@ -17,8 +17,7 @@ func (receiver *ProductsController) RegisterPaths() {
 	api := receiver.server.Group(receiver.name)
 
 	api.GET("/products", func(c *echo.Context) error {
-		request := (*receiver.woolworthsClient).GetProducts()
-		result := <-request.Result
+		result := (*receiver.woolworthsClient).GetProducts()
 		return c.JSON(200, result)
 	})
 

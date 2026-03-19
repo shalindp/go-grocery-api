@@ -1,14 +1,14 @@
 package responses
 
-type ProductsResponse struct {
-	Product ProductResponse `json:"products"`
+type WoolworthsProductsResponse struct {
+	Product WoolworthsProductResponse `json:"products"`
 }
 
-type ProductResponse struct {
-	Items []ItemResponse `json:"items"`
+type WoolworthsProductResponse struct {
+	Items []WoolworthsItemResponse `json:"items"`
 }
 
-type ItemResponse struct {
+type WoolworthsItemResponse struct {
 	Type string `json:"type"`
 	Name string `json:"name"`
 }

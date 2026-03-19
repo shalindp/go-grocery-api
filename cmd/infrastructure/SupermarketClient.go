@@ -12,9 +12,9 @@ import (
 )
 
 type ISupermarketClient interface {
-	GetCategories() *[]*common.SuperMarketCategory
+	GetCategories() *[]*common.Category
 	GetProductPrice(storeId string, storeSKu string) *common.Price
-	GetProducts() SupermarketRequest
+	GetProducts() *[]*common.StoreProduct
 }
 
 type SupermarketClientSettings struct {

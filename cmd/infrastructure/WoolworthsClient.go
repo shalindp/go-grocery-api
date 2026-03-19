@@ -41,7 +41,7 @@ func NewWoolworthsClient(httpClient *http.Client, log *zerolog.Logger) ISupermar
 				},
 				cookies: nil,
 			},
-			jobQueue: make(chan SupermarketRequest, 10000),
+			jobQueue: make(chan SupermarketRequest, 1000000),
 		},
 	}
 
@@ -53,7 +53,7 @@ func (receiver *WoolworthsClient) QueueJob(supermarketRequest SupermarketRequest
 	receiver.supermarketClient.QueueJob(supermarketRequest)
 }
 
-func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory {
+func (receiver *WoolworthsClient) GetCategories() *[]*common.Category {
 	url := fmt.Sprintf("%s/api/v1/shell", receiver.supermarketClient.settings.baseUrl)
 
 	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
@@ -75,10 +75,9 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.SuperMarketCategory
 	return mappers.MapWoolWoolworthsCategoryToSupermarketCategory(woolworthsCategories)
 }
 
-func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
-	//receiver.GetPrice("480066", "324762")
+func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 	categories := receiver.GetCategories()
-	var allProducts []responses.ItemResponse
+	var allProducts []*common.StoreProduct
 	var pendingRequests []SupermarketRequest
 
 	for _, category := range *categories {
@@ -95,7 +94,7 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 				receiver.supermarketClient.logger.Error().Err(err).Msg("failed to create products request")
 			}
 
-			var response responses.ProductsResponse
+			var response responses.WoolworthsProductsResponse
 			supermarketRequest := SupermarketRequest{
 				Request:   req,
 				Result:    make(chan SupermarketResult),
@@ -109,15 +108,21 @@ func (receiver *WoolworthsClient) GetProducts() SupermarketRequest {
 				break
 			}
 			page++
+
+			if len(pendingRequests) >= 5 {
+				break
+			}
 		}
 	}
 
 	for _, request := range pendingRequests {
-		<-request.Result
-		woolworthsCategoryProducts := request.ParseType.(*responses.ProductsResponse)
-		allProducts = append(allProducts, woolworthsCategoryProducts.Product.Items...)
+		result := <-request.Result
+		woolworthsCategoryProducts := result.Value.(*responses.WoolworthsProductsResponse)
+		products := mappers.MapWoolworthsProduct(woolworthsCategoryProducts)
+		allProducts = append(allProducts, *products...)
 	}
-	return SupermarketRequest{}
+
+	return &allProducts
 }
 
 func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku string) *common.Price {

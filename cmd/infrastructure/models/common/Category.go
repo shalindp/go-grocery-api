@@ -1,6 +1,6 @@
 package common
 
-type SuperMarketCategory struct {
+type Category struct {
 	Name         string
 	Url          string
 	ProductCount int
