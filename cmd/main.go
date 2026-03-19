@@ -1,18 +1,31 @@
 package main
 
 import (
+	db "GroceryGoApi/cmd/persistence/sqlc-gen"
+	"context"
 	"net/http"
 
 	"GroceryGoApi/cmd/infrastructure"
 	"GroceryGoApi/cmd/logger"
 	"GroceryGoApi/cmd/presentation/controllers"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 )
 
 func main() {
 	logger.Init()
+
+	ctx := context.Background()
+
+	pool, err := pgxpool.New(ctx, "postgres://user:pass@localhost:5432/postgres")
+	if err != nil {
+		logger.Log.Error().Err(err).Msg("failed to connect to database")
+	}
+	defer pool.Close()
+
+	dbContext := db.New(pool)
 
 	server := echo.New()
 	server.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
@@ -37,8 +50,8 @@ func main() {
 	httpClient := &http.Client{}
 	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient, logger.GetLogger())
 
-	storeController := controllers.NewStoreController(server, &woolworthsClient)
-	productsController := controllers.NewProductsController(server, &woolworthsClient)
+	storeController := controllers.NewStoreController(server, dbContext, &woolworthsClient)
+	productsController := controllers.NewProductsController(server, dbContext, &woolworthsClient)
 
 	storeController.RegisterPaths()
 	productsController.RegisterPaths()

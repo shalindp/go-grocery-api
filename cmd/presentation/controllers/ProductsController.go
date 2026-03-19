@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"GroceryGoApi/cmd/infrastructure"
+	db "GroceryGoApi/cmd/persistence/sqlc-gen"
 	"GroceryGoApi/cmd/presentation/models/requests"
 
 	"github.com/labstack/echo/v5"
@@ -9,8 +10,6 @@ import (
 
 type ProductsController struct {
 	Controller
-	server           *echo.Echo
-	woolworthsClient *infrastructure.ISupermarketClient
 }
 
 func (receiver *ProductsController) RegisterPaths() {
@@ -33,10 +32,8 @@ func (receiver *ProductsController) RegisterPaths() {
 
 }
 
-func NewProductsController(server *echo.Echo, client *infrastructure.ISupermarketClient) *ProductsController {
+func NewProductsController(server *echo.Echo, dbContext *db.Queries, client *infrastructure.ISupermarketClient) *ProductsController {
 	return &ProductsController{
-		server:           server,
-		woolworthsClient: client,
-		Controller:       Controller{name: "products"},
+		Controller: Controller{name: "products", dbContext: dbContext, server: server, woolworthsClient: client},
 	}
 }
