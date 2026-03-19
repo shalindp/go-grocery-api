@@ -126,6 +126,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 	// save images to disk
 	receiver.supermarketClient.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
 
+	// save to db (store-products table)
 	return &allProducts
 }
 
