@@ -3,11 +3,17 @@ package infrastructure
 import (
 	"GroceryGoApi/cmd/infrastructure/models/common"
 	"encoding/json"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
+	"github.com/deepteams/webp"
 	"github.com/rs/zerolog"
 )
 
@@ -143,4 +149,50 @@ func (receiver *SupermarketClient) AddHeaders(req *http.Request) {
 	for key, value := range receiver.settings.headers {
 		req.Header.Set(key, value)
 	}
+}
+
+func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.StoreProduct, staticPath string, quality float32) {
+	if quality <= 0 {
+		quality = 80
+	}
+	if quality > 100 {
+		quality = 100
+	}
+
+	for i, product := range allProducts {
+		filename := filepath.Join(staticPath, product.Barcode+".webp")
+
+		if _, err := os.Stat(filename); err == nil {
+			continue
+		}
+
+		resp, err := receiver.httpClient.Get(product.ImgUrl)
+		if err != nil {
+			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to download image")
+			continue
+		}
+		defer resp.Body.Close()
+
+		img, _, err := image.Decode(resp.Body)
+		if err != nil {
+			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to decode image")
+			continue
+		}
+
+		f, err := os.Create(filename)
+		if err != nil {
+			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to create file")
+			continue
+		}
+		defer f.Close()
+
+		if err := webp.Encode(f, img, &webp.EncoderOptions{Quality: quality}); err != nil {
+			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to encode webp")
+			continue
+		}
+
+		receiver.logger.Info().Float32("percentage", float32(i/len(allProducts))).Str("barcode", product.Barcode).Msg("downloaded and converted image {i}")
+	}
+
+	receiver.logger.Info().Msg("successfully downloaded and converted image")
 }

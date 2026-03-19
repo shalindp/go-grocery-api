@@ -30,7 +30,9 @@ func main() {
 			return nil
 		},
 	}))
+
 	server.Use(logger.RequestBodyLogger)
+	server.Use(middleware.Static("cmd/presentation/static"))
 
 	httpClient := &http.Client{}
 	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient, logger.GetLogger())

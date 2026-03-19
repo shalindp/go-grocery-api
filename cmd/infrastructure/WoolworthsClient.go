@@ -123,6 +123,9 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 		allProducts = append(allProducts, *products...)
 	}
 
+	// save images to disk
+	receiver.supermarketClient.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
+
 	return &allProducts
 }
 

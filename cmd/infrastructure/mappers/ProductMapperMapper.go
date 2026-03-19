@@ -11,7 +11,7 @@ func MapWoolworthsItem(source *responses.WoolworthsItemResponse) *common.StorePr
 		Sku:       source.Sku,
 		Name:      source.Name,
 		Brand:     source.Brand,
-		ImgUrl:    source.ImageUrl.Small,
+		ImgUrl:    source.ImageUrl.Big,
 		StoreName: "Woolworths",
 	}
 }
