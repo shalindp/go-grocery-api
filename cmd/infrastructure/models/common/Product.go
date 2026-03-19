@@ -2,7 +2,9 @@ package common
 
 type StoreProduct struct {
 	Barcode   string
-	Name      string
 	Sku       string
+	Brand     string
+	Name      string
 	StoreName string
+	ImgUrl    string
 }

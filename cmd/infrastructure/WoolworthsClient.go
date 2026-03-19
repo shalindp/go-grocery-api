@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/ahmetb/go-linq/v4"
 	"github.com/rs/zerolog"
 )
 
@@ -108,16 +109,16 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 				break
 			}
 			page++
-
-			if len(pendingRequests) >= 5 {
-				break
-			}
 		}
 	}
 
 	for _, request := range pendingRequests {
 		result := <-request.Result
 		woolworthsCategoryProducts := result.Value.(*responses.WoolworthsProductsResponse)
+		linq.FromSlice(woolworthsCategoryProducts.Product.Items).WhereT(func(c responses.WoolworthsItemResponse) bool {
+			return c.Type == "Product"
+		}).ToSlice(&woolworthsCategoryProducts.Product.Items)
+
 		products := mappers.MapWoolworthsProduct(woolworthsCategoryProducts)
 		allProducts = append(allProducts, *products...)
 	}
