@@ -32,7 +32,7 @@ func NewWoolworthsClient(httpClient *http.Client, log *zerolog.Logger) ISupermar
 			logger:     log,
 			settings: SupermarketClientSettings{
 				DelayBetweenMs: 300,
-				BatchSize:      6,
+				BatchSize:      7,
 				baseUrl:        "https://www.woolworths.co.nz",
 				headers: map[string]string{
 					"Content-Type":     "application/json",

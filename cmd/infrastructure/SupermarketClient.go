@@ -159,40 +159,63 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 		quality = 100
 	}
 
+	const maxConcurrent = 50
+	semaphore := make(chan struct{}, maxConcurrent)
+	var wg sync.WaitGroup
+	completed := 0
+	var mu sync.Mutex
+
 	for i, product := range allProducts {
-		filename := filepath.Join(staticPath, product.Barcode+".webp")
+		wg.Add(1)
+		go func(i int, product *common.StoreProduct) {
+			defer wg.Done()
 
-		if _, err := os.Stat(filename); err == nil {
-			continue
-		}
+			semaphore <- struct{}{}
+			defer func() { <-semaphore }()
 
-		resp, err := receiver.httpClient.Get(product.ImgUrl)
-		if err != nil {
-			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to download image")
-			continue
-		}
-		defer resp.Body.Close()
+			filename := filepath.Join(staticPath, product.Barcode+".webp")
 
-		img, _, err := image.Decode(resp.Body)
-		if err != nil {
-			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to decode image")
-			continue
-		}
+			if _, err := os.Stat(filename); err == nil {
+				return
+			}
 
-		f, err := os.Create(filename)
-		if err != nil {
-			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to create file")
-			continue
-		}
-		defer f.Close()
+			resp, err := receiver.httpClient.Get(product.ImgUrl)
+			if err != nil {
+				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to download image")
+				return
+			}
+			defer resp.Body.Close()
 
-		if err := webp.Encode(f, img, &webp.EncoderOptions{Quality: quality}); err != nil {
-			receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to encode webp")
-			continue
-		}
+			img, _, err := image.Decode(resp.Body)
+			if err != nil {
+				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to decode image")
+				return
+			}
 
-		receiver.logger.Info().Float32("percentage", float32(i/len(allProducts))).Str("barcode", product.Barcode).Msg("downloaded and converted image {i}")
+			f, err := os.Create(filename)
+			if err != nil {
+				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to create file")
+				return
+			}
+
+			if err := webp.Encode(f, img, &webp.EncoderOptions{Quality: quality}); err != nil {
+				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to encode webp")
+				f.Close()
+				return
+			}
+			f.Close()
+
+			mu.Lock()
+			completed++
+			percentage := float32(completed) / float32(len(allProducts)) * 100
+			mu.Unlock()
+
+			if completed%500 == 0 || completed == len(allProducts) {
+				receiver.logger.Info().Int("completed", completed).Int("total", len(allProducts)).Float32("percentage", percentage).Msg("image download progress")
+			}
+		}(i, product)
 	}
 
-	receiver.logger.Info().Msg("successfully downloaded and converted image")
+	wg.Wait()
+	receiver.logger.Info().Msg("successfully downloaded and converted all images")
 }
