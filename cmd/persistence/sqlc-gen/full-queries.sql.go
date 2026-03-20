@@ -150,52 +150,6 @@ func (q *Queries) CreateSelectedStore(ctx context.Context, arg CreateSelectedSto
 	return i, err
 }
 
-const createStoreProduct = `-- name: CreateStoreProduct :one
-insert into store_product (store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity)
-values ($1, $2, $3, $4, $5, $6, $7, $8)
-returning store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc
-`
-
-type CreateStoreProductParams struct {
-	StoreName   string
-	Barcode     string
-	StoreSku    string
-	Name        string
-	Brand       pgtype.Text
-	ImageUrl    string
-	UnitAndSize pgtype.Text
-	MaxQuantity pgtype.Float8
-}
-
-func (q *Queries) CreateStoreProduct(ctx context.Context, arg CreateStoreProductParams) (StoreProduct, error) {
-	row := q.db.QueryRow(ctx, createStoreProduct,
-		arg.StoreName,
-		arg.Barcode,
-		arg.StoreSku,
-		arg.Name,
-		arg.Brand,
-		arg.ImageUrl,
-		arg.UnitAndSize,
-		arg.MaxQuantity,
-	)
-	var i StoreProduct
-	err := row.Scan(
-		&i.StoreProductID,
-		&i.StoreName,
-		&i.Barcode,
-		&i.StoreSku,
-		&i.Name,
-		&i.Brand,
-		&i.ImageUrl,
-		&i.UnitAndSize,
-		&i.MaxQuantity,
-		&i.IsDeleted,
-		&i.CreatedUtc,
-		&i.LastUpdatedUtc,
-	)
-	return i, err
-}
-
 type CreateStoreProductsParams struct {
 	StoreName   string
 	Barcode     string
@@ -317,17 +271,6 @@ type DeleteSelectedStoreParams struct {
 
 func (q *Queries) DeleteSelectedStore(ctx context.Context, arg DeleteSelectedStoreParams) error {
 	_, err := q.db.Exec(ctx, deleteSelectedStore, arg.AppUserID, arg.StoreName)
-	return err
-}
-
-const deleteStoreProduct = `-- name: DeleteStoreProduct :exec
-update store_product
-set is_deleted = true, last_updated_utc = now()
-where store_product_id = $1
-`
-
-func (q *Queries) DeleteStoreProduct(ctx context.Context, storeProductID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteStoreProduct, storeProductID)
 	return err
 }
 
@@ -563,89 +506,54 @@ func (q *Queries) GetSelectedStoresByUserID(ctx context.Context, appUserID pgtyp
 	return items, nil
 }
 
-const getStoreProductByBarcodeAndStore = `-- name: GetStoreProductByBarcodeAndStore :one
-select store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc from store_product
-where barcode = $1 and store_name = $2 and is_deleted = false
+const getStoreProducts = `-- name: GetStoreProducts :many
+select store_product.store_product_id, store_product.store_name, store_product.barcode, store_product.store_sku, store_product.name, store_product.brand, store_product.image_url, store_product.unit_and_size, store_product.max_quantity, store_product.is_deleted, store_product.created_utc, store_product.last_updated_utc
+from store_product
+where store_sku = any ($1::varchar(255)[])
+  and store_name = $2
+  and is_deleted = false
 `
 
-type GetStoreProductByBarcodeAndStoreParams struct {
-	Barcode   string
+type GetStoreProductsParams struct {
+	Skus      []string
 	StoreName string
 }
 
-func (q *Queries) GetStoreProductByBarcodeAndStore(ctx context.Context, arg GetStoreProductByBarcodeAndStoreParams) (StoreProduct, error) {
-	row := q.db.QueryRow(ctx, getStoreProductByBarcodeAndStore, arg.Barcode, arg.StoreName)
-	var i StoreProduct
-	err := row.Scan(
-		&i.StoreProductID,
-		&i.StoreName,
-		&i.Barcode,
-		&i.StoreSku,
-		&i.Name,
-		&i.Brand,
-		&i.ImageUrl,
-		&i.UnitAndSize,
-		&i.MaxQuantity,
-		&i.IsDeleted,
-		&i.CreatedUtc,
-		&i.LastUpdatedUtc,
-	)
-	return i, err
+type GetStoreProductsRow struct {
+	StoreProduct StoreProduct
 }
 
-const getStoreProductByID = `-- name: GetStoreProductByID :one
-select store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc from store_product
-where store_product_id = $1 and is_deleted = false
-`
-
-func (q *Queries) GetStoreProductByID(ctx context.Context, storeProductID pgtype.UUID) (StoreProduct, error) {
-	row := q.db.QueryRow(ctx, getStoreProductByID, storeProductID)
-	var i StoreProduct
-	err := row.Scan(
-		&i.StoreProductID,
-		&i.StoreName,
-		&i.Barcode,
-		&i.StoreSku,
-		&i.Name,
-		&i.Brand,
-		&i.ImageUrl,
-		&i.UnitAndSize,
-		&i.MaxQuantity,
-		&i.IsDeleted,
-		&i.CreatedUtc,
-		&i.LastUpdatedUtc,
-	)
-	return i, err
-}
-
-const getStoreProductBySKUAndStore = `-- name: GetStoreProductBySKUAndStore :one
-select store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc from store_product
-where store_sku = $1 and store_name = $2 and is_deleted = false
-`
-
-type GetStoreProductBySKUAndStoreParams struct {
-	StoreSku  string
-	StoreName string
-}
-
-func (q *Queries) GetStoreProductBySKUAndStore(ctx context.Context, arg GetStoreProductBySKUAndStoreParams) (StoreProduct, error) {
-	row := q.db.QueryRow(ctx, getStoreProductBySKUAndStore, arg.StoreSku, arg.StoreName)
-	var i StoreProduct
-	err := row.Scan(
-		&i.StoreProductID,
-		&i.StoreName,
-		&i.Barcode,
-		&i.StoreSku,
-		&i.Name,
-		&i.Brand,
-		&i.ImageUrl,
-		&i.UnitAndSize,
-		&i.MaxQuantity,
-		&i.IsDeleted,
-		&i.CreatedUtc,
-		&i.LastUpdatedUtc,
-	)
-	return i, err
+func (q *Queries) GetStoreProducts(ctx context.Context, arg GetStoreProductsParams) ([]GetStoreProductsRow, error) {
+	rows, err := q.db.Query(ctx, getStoreProducts, arg.Skus, arg.StoreName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetStoreProductsRow
+	for rows.Next() {
+		var i GetStoreProductsRow
+		if err := rows.Scan(
+			&i.StoreProduct.StoreProductID,
+			&i.StoreProduct.StoreName,
+			&i.StoreProduct.Barcode,
+			&i.StoreProduct.StoreSku,
+			&i.StoreProduct.Name,
+			&i.StoreProduct.Brand,
+			&i.StoreProduct.ImageUrl,
+			&i.StoreProduct.UnitAndSize,
+			&i.StoreProduct.MaxQuantity,
+			&i.StoreProduct.IsDeleted,
+			&i.StoreProduct.CreatedUtc,
+			&i.StoreProduct.LastUpdatedUtc,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getStoreProductsByProductID = `-- name: GetStoreProductsByProductID :many
@@ -829,84 +737,6 @@ func (q *Queries) ListProductsByBarcode(ctx context.Context, barcode string) ([]
 	return items, nil
 }
 
-const listStoreProducts = `-- name: ListStoreProducts :many
-select store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc from store_product
-where is_deleted = false
-order by created_utc desc
-`
-
-func (q *Queries) ListStoreProducts(ctx context.Context) ([]StoreProduct, error) {
-	rows, err := q.db.Query(ctx, listStoreProducts)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []StoreProduct
-	for rows.Next() {
-		var i StoreProduct
-		if err := rows.Scan(
-			&i.StoreProductID,
-			&i.StoreName,
-			&i.Barcode,
-			&i.StoreSku,
-			&i.Name,
-			&i.Brand,
-			&i.ImageUrl,
-			&i.UnitAndSize,
-			&i.MaxQuantity,
-			&i.IsDeleted,
-			&i.CreatedUtc,
-			&i.LastUpdatedUtc,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listStoreProductsByStore = `-- name: ListStoreProductsByStore :many
-select store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc from store_product
-where store_name = $1 and is_deleted = false
-order by created_utc desc
-`
-
-func (q *Queries) ListStoreProductsByStore(ctx context.Context, storeName string) ([]StoreProduct, error) {
-	rows, err := q.db.Query(ctx, listStoreProductsByStore, storeName)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []StoreProduct
-	for rows.Next() {
-		var i StoreProduct
-		if err := rows.Scan(
-			&i.StoreProductID,
-			&i.StoreName,
-			&i.Barcode,
-			&i.StoreSku,
-			&i.Name,
-			&i.Brand,
-			&i.ImageUrl,
-			&i.UnitAndSize,
-			&i.MaxQuantity,
-			&i.IsDeleted,
-			&i.CreatedUtc,
-			&i.LastUpdatedUtc,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const updateAppUser = `-- name: UpdateAppUser :one
 update app_user
 set username = $2, password_hash = $3, last_updated_utc = now()
@@ -1008,53 +838,42 @@ func (q *Queries) UpdateSelectedStore(ctx context.Context, arg UpdateSelectedSto
 	return i, err
 }
 
-const updateStoreProduct = `-- name: UpdateStoreProduct :one
+const updateStoreProducts = `-- name: UpdateStoreProducts :exec
 update store_product
-set store_name = $2, barcode = $3, store_sku = $4, name = $5, brand = $6, image_url = $7, unit_and_size = $8, max_quantity = $9, last_updated_utc = now()
-where store_product_id = $1 and is_deleted = false
-returning store_product_id, store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity, is_deleted, created_utc, last_updated_utc
+set barcode          = $1,
+    name             = $2,
+    brand            = $3,
+    image_url        = $4,
+    unit_and_size    = $5,
+    max_quantity     = $6,
+    last_updated_utc = now()
+where store_sku = $7
+  and store_name = $8
 `
 
-type UpdateStoreProductParams struct {
-	StoreProductID pgtype.UUID
-	StoreName      string
-	Barcode        string
-	StoreSku       string
-	Name           string
-	Brand          pgtype.Text
-	ImageUrl       string
-	UnitAndSize    pgtype.Text
-	MaxQuantity    pgtype.Float8
+type UpdateStoreProductsParams struct {
+	Barcode     string
+	Name        string
+	Brand       pgtype.Text
+	ImageUrl    string
+	UnitAndSize pgtype.Text
+	MaxQuantity pgtype.Float8
+	StoreSku    string
+	StoreName   string
 }
 
-func (q *Queries) UpdateStoreProduct(ctx context.Context, arg UpdateStoreProductParams) (StoreProduct, error) {
-	row := q.db.QueryRow(ctx, updateStoreProduct,
-		arg.StoreProductID,
-		arg.StoreName,
+func (q *Queries) UpdateStoreProducts(ctx context.Context, arg UpdateStoreProductsParams) error {
+	_, err := q.db.Exec(ctx, updateStoreProducts,
 		arg.Barcode,
-		arg.StoreSku,
 		arg.Name,
 		arg.Brand,
 		arg.ImageUrl,
 		arg.UnitAndSize,
 		arg.MaxQuantity,
+		arg.StoreSku,
+		arg.StoreName,
 	)
-	var i StoreProduct
-	err := row.Scan(
-		&i.StoreProductID,
-		&i.StoreName,
-		&i.Barcode,
-		&i.StoreSku,
-		&i.Name,
-		&i.Brand,
-		&i.ImageUrl,
-		&i.UnitAndSize,
-		&i.MaxQuantity,
-		&i.IsDeleted,
-		&i.CreatedUtc,
-		&i.LastUpdatedUtc,
-	)
-	return i, err
+	return err
 }
 
 const upsertPaknsaveSession = `-- name: UpsertPaknsaveSession :one

@@ -1,11 +1,13 @@
 package Commands
 
 import (
+	"GroceryGoApi/cmd/infrastructure"
 	"GroceryGoApi/cmd/persistence"
 )
 
 type Command struct {
-	DbContext *persistence.DbContext
+	DbContext        *persistence.DbContext
+	WoolworthsClient infrastructure.ISupermarketClient
 }
 
 type ICommand[TReq any, TResp any] interface {

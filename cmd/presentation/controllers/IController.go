@@ -10,5 +10,6 @@ import (
 type Controller struct {
 	Server           *echo.Echo
 	WoolworthsClient *infrastructure.ISupermarketClient
+	PaknSaveClient   *infrastructure.ISupermarketClient
 	*application.ApplicationModule
 }

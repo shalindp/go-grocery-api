@@ -3,18 +3,19 @@ package application
 import (
 	"GroceryGoApi/cmd/application/Commands"
 	"GroceryGoApi/cmd/application/Commands/products"
+	"GroceryGoApi/cmd/infrastructure"
 	"GroceryGoApi/cmd/persistence"
 )
 
 type ApplicationModule struct {
-	products.UpsertStoreProductsCommand
+	products.SyncStoreProductsCommand
 }
 
-func NewApplicationModule(dbContext *persistence.DbContext) *ApplicationModule {
-	baseCommand := Commands.Command{DbContext: dbContext}
+func NewApplicationModule(dbContext *persistence.DbContext, woolworthsClient infrastructure.ISupermarketClient) *ApplicationModule {
+	baseCommand := Commands.Command{DbContext: dbContext, WoolworthsClient: woolworthsClient}
 
 	return &ApplicationModule{
-		UpsertStoreProductsCommand: products.UpsertStoreProductsCommand{
+		SyncStoreProductsCommand: products.SyncStoreProductsCommand{
 			Command: baseCommand,
 		},
 	}

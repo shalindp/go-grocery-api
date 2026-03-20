@@ -28,4 +28,15 @@ func (receiver *ProductsController) RegisterPaths() {
 		result := (*receiver.WoolworthsClient).GetProductPrice(req.StoreId, req.StoreSku)
 		return c.JSON(200, result)
 	})
+
+	api.GET("/categories", func(c *echo.Context) error {
+		result := (*receiver.PaknSaveClient).GetCategories()
+		return c.JSON(200, result)
+	})
+
+	api.POST("/sync/store/products", func(c *echo.Context) error {
+		receiver.SyncStoreProductsCommand.Execute()
+
+		return c.JSON(200, "sync complete")
+	})
 }

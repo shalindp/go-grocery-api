@@ -12,11 +12,12 @@ import (
 type PresentationModule struct {
 }
 
-func NewPresentationModule(dbContext *persistence.DbContext, server *echo.Echo, application *application.ApplicationModule, woolworthsClient infrastructure.ISupermarketClient) *PresentationModule {
+func NewPresentationModule(dbContext *persistence.DbContext, server *echo.Echo, application *application.ApplicationModule, woolworthsClient infrastructure.ISupermarketClient, paknSaveClient infrastructure.ISupermarketClient) *PresentationModule {
 	baseController := controllers.StoreController{
 		Controller: controllers.Controller{
 			Server:            server,
 			WoolworthsClient:  &woolworthsClient,
+			PaknSaveClient:    &paknSaveClient,
 			ApplicationModule: application,
 		},
 	}

@@ -33,11 +33,10 @@ func (c *DbContext) WithTransaction(fn func(q *db.Queries) error) error {
 func NewPersistenceModule() *DbContext {
 	ctx := context.Background()
 
-	pool, err := pgxpool.New(ctx, "postgres://user:pass@localhost:5432/postgres")
+	pool, err := pgxpool.New(ctx, "postgres://postgres:admin@localhost:5432/postgres")
 	if err != nil {
 		logger.Log.Error().Err(err).Msg("failed to connect to database")
 	}
-	defer pool.Close()
 
 	dbContext := db.New(pool)
 

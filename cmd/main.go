@@ -38,10 +38,13 @@ func main() {
 
 	httpClient := &http.Client{}
 	woolworthsClient := infrastructure.NewWoolworthsClient(httpClient, logger.GetLogger())
+	paknSaveClient := infrastructure.NewPaknSaveClient(httpClient, logger.GetLogger())
 
 	persistenceModule := persistence.NewPersistenceModule()
-	applicationModule := application.NewApplicationModule(persistenceModule)
-	presentation.NewPresentationModule(persistenceModule, server, applicationModule, woolworthsClient)
+	applicationModule := application.NewApplicationModule(persistenceModule, woolworthsClient)
+	presentation.NewPresentationModule(persistenceModule, server, applicationModule, woolworthsClient, paknSaveClient)
+
+	defer persistenceModule.Pool.Close()
 
 	logger.Log.Info().Msg("Starting server on port 1324")
 	if err := server.Start(":1324"); err != nil {

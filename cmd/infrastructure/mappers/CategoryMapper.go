@@ -6,7 +6,7 @@ import (
 	"GroceryGoApi/cmd/infrastructure/models/responses"
 )
 
-func mapWoolworthsCategories(source *responses.SpecialsResponse) *common.Category {
+func mapWoolworthsCategory(source *responses.SpecialsResponse) *common.Category {
 	return &common.Category{
 		Name: source.Label,
 		Url:  source.URL,
@@ -16,7 +16,18 @@ func mapWoolworthsCategories(source *responses.SpecialsResponse) *common.Categor
 	}
 }
 
-func MapWoolWoolworthsCategoryToSupermarketCategory(source *responses.CategoryResponse) *[]*common.Category {
-	l := MapSlicePtr(source.Specials, mapWoolworthsCategories)
+func MapWoolWoolworthsCategories(source *responses.WoolworthsCategoryResponse) *[]*common.Category {
+	l := MapSlicePtr(source.Specials, mapWoolworthsCategory)
+	return &l
+}
+
+func mapPaknSaveCategory(source *responses.PaknSaveCategoryResponse) *common.Category {
+	return &common.Category{
+		Name: source.Name,
+	}
+}
+
+func MapWoolPaknSaveCategories(source []responses.PaknSaveCategoryResponse) *[]*common.Category {
+	l := MapSlicePtr(source, mapPaknSaveCategory)
 	return &l
 }

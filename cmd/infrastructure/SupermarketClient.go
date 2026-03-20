@@ -149,6 +149,7 @@ func (receiver *SupermarketClient) AddHeaders(req *http.Request) {
 	for key, value := range receiver.settings.headers {
 		req.Header.Set(key, value)
 	}
+
 }
 
 func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.StoreProduct, staticPath string, quality float32) {

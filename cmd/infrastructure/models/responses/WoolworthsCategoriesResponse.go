@@ -1,6 +1,6 @@
 package responses
 
-type CategoryResponse struct {
+type WoolworthsCategoryResponse struct {
 	Specials []SpecialsResponse `json:"specials"`
 }
 

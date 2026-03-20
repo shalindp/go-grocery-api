@@ -18,7 +18,7 @@ import (
 )
 
 type WoolworthsClient struct {
-	supermarketClient SupermarketClient
+	SupermarketClient
 }
 
 func (receiver *WoolworthsClient) GetSession() {
@@ -27,7 +27,7 @@ func (receiver *WoolworthsClient) GetSession() {
 
 func NewWoolworthsClient(httpClient *http.Client, log *zerolog.Logger) ISupermarketClient {
 	client := &WoolworthsClient{
-		supermarketClient: SupermarketClient{
+		SupermarketClient{
 			httpClient: httpClient,
 			logger:     log,
 			settings: SupermarketClientSettings{
@@ -46,34 +46,30 @@ func NewWoolworthsClient(httpClient *http.Client, log *zerolog.Logger) ISupermar
 		},
 	}
 
-	client.supermarketClient.processJobs()
+	client.processJobs()
 	return client
 }
 
-func (receiver *WoolworthsClient) QueueJob(supermarketRequest SupermarketRequest) {
-	receiver.supermarketClient.QueueJob(supermarketRequest)
-}
-
 func (receiver *WoolworthsClient) GetCategories() *[]*common.Category {
-	url := fmt.Sprintf("%s/api/v1/shell", receiver.supermarketClient.settings.baseUrl)
+	url := fmt.Sprintf("%s/api/v1/shell", receiver.settings.baseUrl)
 
 	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
-	receiver.supermarketClient.AddHeaders(req)
+	receiver.AddHeaders(req)
 	if err != nil {
-		receiver.supermarketClient.logger.Error().Err(err).Msg("failed to create shell request")
+		receiver.logger.Error().Err(err).Msg("failed to create shell request")
 	}
 
-	var response responses.CategoryResponse
+	var response responses.WoolworthsCategoryResponse
 	supermarketRequest := SupermarketRequest{
 		Request:   req,
 		ParseType: &response,
 		Result:    make(chan SupermarketResult),
 	}
-	receiver.supermarketClient.QueueJob(supermarketRequest)
+	receiver.QueueJob(supermarketRequest)
 	result := <-supermarketRequest.Result
-	woolworthsCategories := result.Value.(*responses.CategoryResponse)
+	woolworthsCategories := result.Value.(*responses.WoolworthsCategoryResponse)
 
-	return mappers.MapWoolWoolworthsCategoryToSupermarketCategory(woolworthsCategories)
+	return mappers.MapWoolWoolworthsCategories(woolworthsCategories)
 }
 
 func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
@@ -87,12 +83,12 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 		page := 1
 		for {
 			url := fmt.Sprintf("%s/api/v1/products?dasFilter=Department;;%s;false&target=browse&inStockProductsOnly=false&size=120&page=%d",
-				receiver.supermarketClient.settings.baseUrl, category.Url, page)
+				receiver.settings.baseUrl, category.Url, page)
 
 			req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
-			receiver.supermarketClient.AddHeaders(req)
+			receiver.AddHeaders(req)
 			if err != nil {
-				receiver.supermarketClient.logger.Error().Err(err).Msg("failed to create products request")
+				receiver.logger.Error().Err(err).Msg("failed to create products request")
 			}
 
 			var response responses.WoolworthsProductsResponse
@@ -101,11 +97,11 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 				Result:    make(chan SupermarketResult),
 				ParseType: &response,
 			}
-			receiver.supermarketClient.QueueJob(supermarketRequest)
+			receiver.QueueJob(supermarketRequest)
 			pendingRequests = append(pendingRequests, supermarketRequest)
-			receiver.supermarketClient.logger.Info().Str("category", category.Name).Int("page", page).Int("maxPage", maxPage).Msg("fetching products")
+			receiver.logger.Info().Str("category", category.Name).Int("page", page).Int("maxPage", maxPage).Msg("fetching products")
 
-			if page == maxPage {
+			if page == maxPage || len(pendingRequests) >= 1 {
 				break
 			}
 			page++
@@ -124,7 +120,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 	}
 
 	// save images to disk
-	receiver.supermarketClient.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
+	receiver.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
 
 	// save to db (store-products table)
 	return &allProducts
@@ -142,13 +138,13 @@ func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku strin
 		Value: session.ASPNET,
 	}
 
-	url := fmt.Sprintf("%s/api/v1/products/%s", receiver.supermarketClient.settings.baseUrl, storeSku)
+	url := fmt.Sprintf("%s/api/v1/products/%s", receiver.settings.baseUrl, storeSku)
 
 	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
 	if err != nil {
-		receiver.supermarketClient.logger.Error().Err(err).Msg("failed to create price request")
+		receiver.logger.Error().Err(err).Msg("failed to create price request")
 	}
-	receiver.supermarketClient.AddHeaders(req)
+	receiver.AddHeaders(req)
 	req.AddCookie(aga)
 	req.AddCookie(aspNet)
 
@@ -158,33 +154,33 @@ func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku strin
 		Result:    make(chan SupermarketResult),
 		ParseType: &response,
 	}
-	receiver.supermarketClient.QueueJob(supermarketRequest)
+	receiver.QueueJob(supermarketRequest)
 
 	result := <-supermarketRequest.Result
 	woolworthsPriceResponse := result.Value.(*responses.WoolworthsPriceResponse)
 
 	if storeId != strconv.Itoa(woolworthsPriceResponse.Context.Fulfillment.StoreId) {
-		receiver.supermarketClient.logger.Error().Str("requestedStoreId", storeId).Int("responseStoreId", woolworthsPriceResponse.Context.Fulfillment.StoreId).Msg("store id in price response does not match requested store id")
+		receiver.logger.Error().Str("requestedStoreId", storeId).Int("responseStoreId", woolworthsPriceResponse.Context.Fulfillment.StoreId).Msg("store id in price response does not match requested store id")
 	}
 
 	return mappers.MapWoolworthsPrice(woolworthsPriceResponse, &storeId)
 }
 
 func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *common.Session {
-	url := fmt.Sprintf("%s/api/v1/fulfilment/my/pickup-addresses", receiver.supermarketClient.settings.baseUrl)
+	url := fmt.Sprintf("%s/api/v1/fulfilment/my/pickup-addresses", receiver.settings.baseUrl)
 
 	payload := map[string]string{
 		"addressId": regionId,
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
-		receiver.supermarketClient.logger.Error().Err(err).Msg("failed to marshal session payload")
+		receiver.logger.Error().Err(err).Msg("failed to marshal session payload")
 	}
 
 	req, err := http.NewRequestWithContext(context.Background(), "PUT", url, bytes.NewBuffer(body))
-	receiver.supermarketClient.AddHeaders(req)
+	receiver.AddHeaders(req)
 	if err != nil {
-		receiver.supermarketClient.logger.Error().Err(err).Msg("failed to create session request")
+		receiver.logger.Error().Err(err).Msg("failed to create session request")
 	}
 
 	supermarketRequest := SupermarketRequest{
@@ -192,7 +188,7 @@ func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *commo
 		Result:    make(chan SupermarketResult),
 		ParseType: &responses.WoolworthsRegionResponse{},
 	}
-	receiver.supermarketClient.QueueJob(supermarketRequest)
+	receiver.QueueJob(supermarketRequest)
 	result := <-supermarketRequest.Result
 	woolworthsRegion := result.Value.(*responses.WoolworthsRegionResponse)
 
@@ -205,7 +201,7 @@ func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *commo
 	})
 
 	if aga == nil || aspnet == nil {
-		receiver.supermarketClient.logger.Error().Msg("failed to find aga or asp.net_SessionId cookie in session response")
+		receiver.logger.Error().Msg("failed to find aga or asp.net_SessionId cookie in session response")
 		return nil
 	}
 
