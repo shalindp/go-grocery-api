@@ -56,7 +56,7 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.Category {
 	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
 	receiver.AddHeaders(req)
 	if err != nil {
-		receiver.logger.Error().Err(err).Msg("failed to create shell request")
+		receiver.logger.Error().Err(err).Msg("failed to create shell requests")
 	}
 
 	var response responses.WoolworthsCategoryResponse
@@ -88,7 +88,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 			req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
 			receiver.AddHeaders(req)
 			if err != nil {
-				receiver.logger.Error().Err(err).Msg("failed to create products request")
+				receiver.logger.Error().Err(err).Msg("failed to create products requests")
 			}
 
 			var response responses.WoolworthsProductsResponse
@@ -142,7 +142,7 @@ func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku strin
 
 	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
 	if err != nil {
-		receiver.logger.Error().Err(err).Msg("failed to create price request")
+		receiver.logger.Error().Err(err).Msg("failed to create price requests")
 	}
 	receiver.AddHeaders(req)
 	req.AddCookie(aga)
@@ -180,7 +180,7 @@ func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *commo
 	req, err := http.NewRequestWithContext(context.Background(), "PUT", url, bytes.NewBuffer(body))
 	receiver.AddHeaders(req)
 	if err != nil {
-		receiver.logger.Error().Err(err).Msg("failed to create session request")
+		receiver.logger.Error().Err(err).Msg("failed to create session requests")
 	}
 
 	supermarketRequest := SupermarketRequest{

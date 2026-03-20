@@ -15,14 +15,14 @@ func (receiver *ProductsController) RegisterPaths() {
 	api := receiver.Server.Group(receiver.Name)
 
 	api.GET("/products", func(c *echo.Context) error {
-		result := (*receiver.WoolworthsClient).GetProducts()
+		result := (*receiver.PaknSaveClient).GetProducts()
 		return c.JSON(200, result)
 	})
 
 	api.POST("/price", func(c *echo.Context) error {
 		req := new(requests.ProductPriceRequest)
 		if err := c.Bind(req); err != nil {
-			return c.JSON(400, map[string]string{"error": "invalid request"})
+			return c.JSON(400, map[string]string{"error": "invalid requests"})
 		}
 
 		result := (*receiver.WoolworthsClient).GetProductPrice(req.StoreId, req.StoreSku)

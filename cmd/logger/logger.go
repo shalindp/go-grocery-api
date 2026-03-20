@@ -27,13 +27,13 @@ func RequestBodyLogger(next echo.HandlerFunc) echo.HandlerFunc {
 		if c.Request().Body != nil {
 			bodyBytes, err := io.ReadAll(c.Request().Body)
 			if err != nil {
-				Log.Error().Err(err).Msg("failed to read request body")
+				Log.Error().Err(err).Msg("failed to read requests body")
 			} else if len(bodyBytes) > 0 {
 				Log.Info().
 					Str("method", c.Request().Method).
 					Str("uri", c.Request().URL.RequestURI()).
 					Str("body", string(bodyBytes)).
-					Msg("request with body")
+					Msg("requests with body")
 				c.Request().Body = io.NopCloser(bytes.NewReader(bodyBytes))
 			}
 		}

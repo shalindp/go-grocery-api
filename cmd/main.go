@@ -28,7 +28,7 @@ func main() {
 				Str("uri", v.URI).
 				Int("status", v.Status).
 				Dur("latency", v.Latency).
-				Msg("request")
+				Msg("requests")
 			return nil
 		},
 	}))

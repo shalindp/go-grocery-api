@@ -34,7 +34,7 @@ func (c *SyncStoreProductsCommand) Execute() bool {
 			func(c *common.StoreProduct) *common.StoreProduct { return c },
 		)
 
-		//for _, p := range *request {
+		//for _, p := range *requests {
 		//
 		//}
 		//
@@ -44,7 +44,7 @@ func (c *SyncStoreProductsCommand) Execute() bool {
 
 		//var l []db.CreateStoreProductsParams
 		//
-		//linq.FromSlice(*request).SelectT(func(c *common.StoreProduct) *db.CreateStoreProductsParams {
+		//linq.FromSlice(*requests).SelectT(func(c *common.StoreProduct) *db.CreateStoreProductsParams {
 		//	params := db.CreateStoreProductsParams{
 		//		StoreName:   c.StoreName,
 		//		Barcode:     c.Barcode,
