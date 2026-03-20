@@ -11,44 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const bulkUpsertStoreProducts = `-- name: BulkUpsertStoreProducts :exec
-insert into store_product (store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity)
-values ($1, $2, $3, $4, $5, $6, $7, $8)
-on conflict (barcode, store_name) do update set
-  store_sku = excluded.store_sku,
-  name = excluded.name,
-  brand = excluded.brand,
-  image_url = excluded.image_url,
-  unit_and_size = excluded.unit_and_size,
-  max_quantity = excluded.max_quantity,
-  last_updated_utc = now()
-`
-
-type BulkUpsertStoreProductsParams struct {
-	StoreName   string
-	Barcode     string
-	StoreSku    string
-	Name        string
-	Brand       pgtype.Text
-	ImageUrl    string
-	UnitAndSize pgtype.Text
-	MaxQuantity pgtype.Float8
-}
-
-func (q *Queries) BulkUpsertStoreProducts(ctx context.Context, arg BulkUpsertStoreProductsParams) error {
-	_, err := q.db.Exec(ctx, bulkUpsertStoreProducts,
-		arg.StoreName,
-		arg.Barcode,
-		arg.StoreSku,
-		arg.Name,
-		arg.Brand,
-		arg.ImageUrl,
-		arg.UnitAndSize,
-		arg.MaxQuantity,
-	)
-	return err
-}
-
 const createAppUser = `-- name: CreateAppUser :one
 insert into app_user (username, password_hash)
 values ($1, $2)
@@ -232,6 +194,17 @@ func (q *Queries) CreateStoreProduct(ctx context.Context, arg CreateStoreProduct
 		&i.LastUpdatedUtc,
 	)
 	return i, err
+}
+
+type CreateStoreProductsParams struct {
+	StoreName   string
+	Barcode     string
+	StoreSku    string
+	Name        string
+	Brand       pgtype.Text
+	ImageUrl    string
+	UnitAndSize pgtype.Text
+	MaxQuantity pgtype.Float8
 }
 
 const deleteAllSelectedStoresByUserID = `-- name: DeleteAllSelectedStoresByUserID :exec

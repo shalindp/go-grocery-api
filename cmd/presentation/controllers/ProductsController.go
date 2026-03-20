@@ -1,8 +1,6 @@
 package controllers
 
 import (
-	"GroceryGoApi/cmd/infrastructure"
-	db "GroceryGoApi/cmd/persistence/sqlc-gen"
 	"GroceryGoApi/cmd/presentation/models/requests"
 
 	"github.com/labstack/echo/v5"
@@ -10,13 +8,14 @@ import (
 
 type ProductsController struct {
 	Controller
+	Name string
 }
 
 func (receiver *ProductsController) RegisterPaths() {
-	api := receiver.server.Group(receiver.name)
+	api := receiver.Server.Group(receiver.Name)
 
 	api.GET("/products", func(c *echo.Context) error {
-		result := (*receiver.woolworthsClient).GetProducts()
+		result := (*receiver.WoolworthsClient).GetProducts()
 		return c.JSON(200, result)
 	})
 
@@ -26,14 +25,7 @@ func (receiver *ProductsController) RegisterPaths() {
 			return c.JSON(400, map[string]string{"error": "invalid request"})
 		}
 
-		result := (*receiver.woolworthsClient).GetProductPrice(req.StoreId, req.StoreSku)
+		result := (*receiver.WoolworthsClient).GetProductPrice(req.StoreId, req.StoreSku)
 		return c.JSON(200, result)
 	})
-
-}
-
-func NewProductsController(server *echo.Echo, dbContext *db.Queries, client *infrastructure.ISupermarketClient) *ProductsController {
-	return &ProductsController{
-		Controller: Controller{name: "products", dbContext: dbContext, server: server, woolworthsClient: client},
-	}
 }

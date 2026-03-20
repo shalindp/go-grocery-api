@@ -36,14 +36,6 @@ update store_product
 set is_deleted = true, last_updated_utc = now()
 where store_product_id = $1;
 
--- name: BulkUpsertStoreProducts :exec
+-- name: CreateStoreProducts :copyfrom
 insert into store_product (store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity)
-values (@store_name, @barcode, @store_sku, @name, @brand, @image_url, @unit_and_size, @max_quantity)
-on conflict (barcode, store_name) do update set
-  store_sku = excluded.store_sku,
-  name = excluded.name,
-  brand = excluded.brand,
-  image_url = excluded.image_url,
-  unit_and_size = excluded.unit_and_size,
-  max_quantity = excluded.max_quantity,
-  last_updated_utc = now();
+values (@store_name, @barcode, @store_sku, @name, @brand, @image_url, @unit_and_size, @max_quantity);
