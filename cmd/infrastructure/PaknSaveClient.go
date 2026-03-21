@@ -93,13 +93,17 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 	var pendingRequests []SupermarketRequest
 
 	for _, category := range *categories {
+		if category.Name != "Featured" && category.Name != "Bakery" {
+			continue
+		}
+
 		initialRequest := receiver.createProductsRequest(session, category, 0, 0)
 		initialResponse := <-initialRequest.Result
 		initialProducts := initialResponse.Value.(*responses.PaknSaveProductsResponse)
 		allProducts = receiver.addProductResponse(initialResponse, allProducts)
 
 		maxPages := initialProducts.MaxPages
-		page := 0
+		page := 1
 		for {
 			nextRequest := receiver.createProductsRequest(session, category, page, maxPages)
 			pendingRequests = append(pendingRequests, nextRequest)
@@ -107,6 +111,8 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 			if page == maxPages {
 				break
 			}
+
+			page++
 
 		}
 	}

@@ -18,7 +18,11 @@ func CreatePaknSaveProductsQueryPayload(category string, page int) *bytes.Buffer
 			"facets": []string{
 				"brand", "category1NI", "onPromotion", "productFacets", "tobacco",
 			},
-			"filters":           fmt.Sprintf(`stores:%s AND category0NI:"%s"`, storeID, category),
+			"filters": fmt.Sprintf(
+				`stores:%s AND category0NI:"%s"`,
+				storeID,
+				category,
+			),
 			"highlightPostTag":  "__/ais-highlight__",
 			"highlightPreTag":   "__ais-highlight__",
 			"hitsPerPage":       50,
@@ -44,6 +48,8 @@ func CreatePaknSaveProductsQueryPayload(category string, page int) *bytes.Buffer
 	if err != nil {
 		fmt.Printf("failed to marshal payload: %v\n", err)
 	}
+
+	println("payload: ", string(body))
 
 	return bytes.NewBuffer(body)
 }

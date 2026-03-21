@@ -120,7 +120,7 @@ func (receiver *SupermarketClient) processJobs() {
 					receiver.logger.Debug().Str("path", j.Request.URL.Path).Str("body", string(body)).Msg("raw response")
 					receiver.logger.Debug().Str("query", j.Request.URL.RawQuery).Int("status", resp.StatusCode).Msg("sending result")
 					if resp.StatusCode != http.StatusOK {
-						receiver.logger.Error().Int("status", resp.StatusCode).Str("path", j.Request.URL.Path).Msg("received non-success status code")
+						receiver.logger.Error().Int("status", resp.StatusCode).Str("path", j.Request.URL.RawPath).Msg("received non-success status code")
 						return
 					}
 
