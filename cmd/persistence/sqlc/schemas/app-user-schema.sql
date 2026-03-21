@@ -1,5 +1,3 @@
-drop table if exists app_user;
-
 create table app_user
 (
     app_user_id      uuid primary key      default uuid_generate_v4(),

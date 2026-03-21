@@ -1,5 +1,3 @@
-drop table if exists product_store_product;
-
 create table product_store_product
 (
     product_id       uuid not null,

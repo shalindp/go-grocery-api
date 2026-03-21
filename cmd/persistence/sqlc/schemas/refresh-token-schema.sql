@@ -1,5 +1,3 @@
-drop table if exists refresh_token;
-
 create table refresh_token
 (
     app_user_id      uuid         not null,

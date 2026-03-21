@@ -21,3 +21,15 @@ set barcode          = @barcode,
 where store_sku = @store_sku
   and store_name = @store_name;
 
+-- name: UpsertStoreProduct :exec
+INSERT INTO store_product (store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity)
+VALUES (@store_name, @barcode, @store_sku, @name, @brand, @image_url, @unit_and_size, @max_quantity)
+ON CONFLICT (store_name, store_sku) DO UPDATE SET
+    barcode = EXCLUDED.barcode,
+    name = EXCLUDED.name,
+    brand = EXCLUDED.brand,
+    image_url = EXCLUDED.image_url,
+    unit_and_size = EXCLUDED.unit_and_size,
+    max_quantity = EXCLUDED.max_quantity,
+    last_updated_utc = now();
+

@@ -2,12 +2,10 @@ package products
 
 import (
 	"GroceryGoApi/cmd/application/Commands"
-	"GroceryGoApi/cmd/infrastructure/models/common"
 	db "GroceryGoApi/cmd/persistence/sqlc-gen"
 	"sync"
 
-	"github.com/ahmetb/go-linq/v4"
-	"github.com/samber/lo"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type SyncStoreProductsCommand struct {
@@ -32,68 +30,41 @@ func WhenAll[T any](fns ...func() T) []T {
 }
 
 func (c *SyncStoreProductsCommand) Execute() bool {
-	c.DbContext.WithTransaction(func(q *db.Queries) error {
+	woolworthsProducts := c.WoolworthsClient.GetProducts()
+	paknSaveProducts := c.PaknSaveClient.GetProducts()
 
-		println("Syncing store products...")
+	allProducts := append(*woolworthsProducts, *paknSaveProducts...)
 
-		woolworthsProducts := c.WoolworthsClient.GetProducts()
-		paknSaveProducts := c.PaknSaveClient.GetProducts()
+	println("Syncing", len(allProducts), "store products...")
 
-		allProducts := append(*woolworthsProducts, *paknSaveProducts...)
+	if err := c.DbContext.WithTransaction(func(q *db.Queries) error {
+		for _, p := range allProducts {
 
-		// here we need to call db /update or instert..
-		//groupedByStoreNames := lo.GroupByMap(allProducts, func(c *common.StoreProduct) (string, string) { return c.StoreName, c.Sku })
-		//
-		//println(groupedByStoreNames)
-		//
-		//x := linq.FromSlice(*woolworthsProducts).GroupByT(
-		//	func(c *common.StoreProduct) string { return c.StoreName },
-		//	func(c *common.StoreProduct) *common.StoreProduct { return c },
-		//)
-		//
-		//x.GroupByT(
-		//	func(c *common.StoreProduct) string { return c.StoreName },
-		//	func(c *common.StoreProduct) *common.StoreProduct { return c },
-		//)
-		//
-		//for _, p := range *requests {
-		//
-		//}
-		//
-		//q.GetStoreProducts()
-		//
-		//q.GetStoreProducts()
+			if p.Sku == "" || p.StoreName == "" {
+				println("Skipping product with missing SKU, barcode, or store name:", p.Name)
+				break
+			}
+			err := q.UpsertStoreProduct(c.DbContext, db.UpsertStoreProductParams{
+				StoreName:   p.StoreName,
+				Barcode:     p.Barcode,
+				StoreSku:    p.Sku,
+				Name:        p.Name,
+				Brand:       pgtype.Text{String: p.Brand, Valid: p.Brand != ""},
+				ImageUrl:    p.ImgUrl,
+				UnitAndSize: pgtype.Text{String: "", Valid: false},
+				MaxQuantity: pgtype.Float8{Float64: 0, Valid: true},
+			})
+			if err != nil {
+				return err
+			}
+		}
 
-		//var l []db.CreateStoreProductsParams
-		//
-		//linq.FromSlice(*requests).SelectT(func(c *common.StoreProduct) *db.CreateStoreProductsParams {
-		//	params := db.CreateStoreProductsParams{
-		//		StoreName:   c.StoreName,
-		//		Barcode:     c.Barcode,
-		//		StoreSku:    c.Sku,
-		//		Name:        c.Name,
-		//		Brand:       pgtype.Text{},
-		//		ImageUrl:    c.Brand,
-		//		UnitAndSize: pgtype.Text{},
-		//		MaxQuantity: pgtype.Float8{},
-		//	}
-		//
-		//	return &params
-		//}).ToSlice(&l)
-		//
-		//a, err := q.CreateStoreProducts(c.DbContext, l)
-		//if err != nil {
-		//	return err
-		//}
-		//
-		//println(a)
-
+		println("Upserted", len(allProducts), "products")
 		return nil
-	})
-
-	results := WhenAll(c.WoolworthsClient.GetProducts, c.PaknSaveClient.GetProducts)
-
-	println(len(results))
+	}); err != nil {
+		println("Transaction failed:", err)
+		return false
+	}
 
 	return true
 }

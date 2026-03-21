@@ -1,7 +1,5 @@
 -- Extensions
 create extension if not exists "uuid-ossp";
-drop table if exists app_user;
-
 create table app_user
 (
     app_user_id      uuid primary key      default uuid_generate_v4(),
@@ -12,8 +10,6 @@ create table app_user
     created_utc      timestamptz  not null default now(),
     last_updated_utc timestamptz  not null default now()
 );
-drop table if exists refresh_token;
-
 create table refresh_token
 (
     app_user_id      uuid         not null,
@@ -28,8 +24,6 @@ create table refresh_token
         references app_user (app_user_id)
         on delete cascade
 );
-drop table if exists selected_stores;
-
 create table selected_stores
 (
     app_user_id uuid         not null,
@@ -43,8 +37,6 @@ create table selected_stores
 
     constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
 );
-drop table if exists product;
-
 create table product
 (
     product_id       uuid primary key      default uuid_generate_v4(),
@@ -61,8 +53,6 @@ create table product
     created_utc      timestamptz  not null default now(),
     last_updated_utc timestamptz  not null default now()
 );
-drop table if exists store_product;
-
 create table store_product
 (
     store_product_id uuid primary key      default uuid_generate_v4(),
@@ -83,10 +73,9 @@ create table store_product
     created_utc      timestamptz  not null default now(),
     last_updated_utc timestamptz  not null default now(),
 
-    constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
+    constraint storeNameCheck check (store_name in ('Woolworths', 'PaknSave', 'NewWorld')),
+    constraint store_product_unique unique (store_name, store_sku)
 );
-drop table if exists product_store_product;
-
 create table product_store_product
 (
     product_id       uuid not null,
@@ -99,16 +88,12 @@ create table product_store_product
         references store_product (store_product_id)
         on delete cascade
 );
-drop table if exists woolworths_session;
-
 create table woolworths_session
 (
     store_id    varchar(255) not null,
     cookies     TEXT         not null,
     expires_utc timestamptz  not null
 );
-drop table if exists paknsave_session;
-
 create table paknsave_session
 (
     access_token TEXT        not null,

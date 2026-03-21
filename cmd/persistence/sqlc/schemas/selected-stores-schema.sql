@@ -1,5 +1,3 @@
-drop table if exists selected_stores;
-
 create table selected_stores
 (
     app_user_id uuid         not null,

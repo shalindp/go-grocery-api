@@ -1,5 +1,3 @@
-drop table if exists product;
-
 create table product
 (
     product_id       uuid primary key      default uuid_generate_v4(),

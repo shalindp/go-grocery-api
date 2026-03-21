@@ -1,5 +1,3 @@
-drop table if exists store_product;
-
 create table store_product
 (
     store_product_id uuid primary key      default uuid_generate_v4(),
@@ -20,5 +18,6 @@ create table store_product
     created_utc      timestamptz  not null default now(),
     last_updated_utc timestamptz  not null default now(),
 
-    constraint storeNameCheck check (store_name in ('responses', 'paknsave', 'newworld'))
+    constraint storeNameCheck check (store_name in ('Woolworths', 'PaknSave', 'NewWorld')),
+    constraint store_product_unique unique (store_name, store_sku)
 );

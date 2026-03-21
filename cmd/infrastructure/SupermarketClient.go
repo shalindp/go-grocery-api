@@ -3,6 +3,7 @@ package infrastructure
 import (
 	"GroceryGoApi/cmd/infrastructure/models/common"
 	"encoding/json"
+	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -88,7 +89,7 @@ func (receiver *SupermarketClient) processJobs() {
 								Int("batchesAhead", queueDepth/receiver.settings.BatchSize).
 								Int("batchNumber", currentBatchNum).
 								Int("jobInBatch", len(batch)).
-								Str("path", job.Request.URL.Path).
+								Str("path", fmt.Sprintf(job.Request.URL.RawPath, job.Request.URL.RawQuery)).
 								Msg("job received")
 						}
 
@@ -111,18 +112,7 @@ func (receiver *SupermarketClient) processJobs() {
 					if !ok {
 						return
 					}
-					queueDepth := len(receiver.jobQueue)
 					batch = append(batch, job)
-
-					if receiver.debugEnable {
-						receiver.logger.Debug().
-							Int("queueDepth", queueDepth).
-							Int("batchesAhead", queueDepth/receiver.settings.BatchSize).
-							Int("batchNumber", currentBatchNum).
-							Int("jobInBatch", len(batch)).
-							Str("path", job.Request.URL.Path).
-							Msg("job received")
-					}
 
 					if len(batch) >= receiver.settings.BatchSize {
 						collecting = false
@@ -168,7 +158,7 @@ func (receiver *SupermarketClient) processJobs() {
 					}
 
 					if resp.StatusCode != http.StatusOK {
-						receiver.logger.Error().Int("status", resp.StatusCode).Str("path", j.Request.URL.RawPath).Msg("received non-success status code")
+						receiver.logger.Error().Int("status", resp.StatusCode).Str("path", j.Request.URL.Host+j.Request.URL.Path+j.Request.URL.RawQuery).Str("body", string(body)).Msg("received non-success status code")
 						return
 					}
 

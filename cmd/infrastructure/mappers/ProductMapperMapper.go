@@ -25,8 +25,8 @@ func MapWoolworthsProduct(source *responses.WoolworthsProductsResponse) *[]*comm
 
 func mapPaknSaveProduct(source *responses.PaknSaveProductResponse) *common.StoreProduct {
 	return &common.StoreProduct{
-		Barcode: "",
-		Sku:     source.Sku,
+		Barcode: source.Sku,
+		Sku:     source.ProductId,
 		Name:    source.Name,
 		Brand:   source.Brand,
 		ImgUrl: fmt.Sprintf(

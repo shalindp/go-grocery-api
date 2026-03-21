@@ -19,11 +19,11 @@ func (c *DbContext) WithTransaction(fn func(q *db.Queries) error) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(c.Context)
 
 	qtx := c.Queries.WithTx(tx)
 
 	if err := fn(qtx); err != nil {
+		tx.Rollback(c.Context)
 		return err
 	}
 
@@ -33,7 +33,7 @@ func (c *DbContext) WithTransaction(fn func(q *db.Queries) error) error {
 func NewPersistenceModule() *DbContext {
 	ctx := context.Background()
 
-	pool, err := pgxpool.New(ctx, "postgres://postgres:admin@localhost:5432/postgres")
+	pool, err := pgxpool.New(ctx, "postgres://postgres:admin@localhost:5432/grocery")
 	if err != nil {
 		logger.Log.Error().Err(err).Msg("failed to connect to database")
 	}

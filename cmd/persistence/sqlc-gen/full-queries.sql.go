@@ -897,6 +897,44 @@ func (q *Queries) UpsertPaknsaveSession(ctx context.Context, arg UpsertPaknsaveS
 	return i, err
 }
 
+const upsertStoreProduct = `-- name: UpsertStoreProduct :exec
+INSERT INTO store_product (store_name, barcode, store_sku, name, brand, image_url, unit_and_size, max_quantity)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (store_name, store_sku) DO UPDATE SET
+    barcode = EXCLUDED.barcode,
+    name = EXCLUDED.name,
+    brand = EXCLUDED.brand,
+    image_url = EXCLUDED.image_url,
+    unit_and_size = EXCLUDED.unit_and_size,
+    max_quantity = EXCLUDED.max_quantity,
+    last_updated_utc = now()
+`
+
+type UpsertStoreProductParams struct {
+	StoreName   string
+	Barcode     string
+	StoreSku    string
+	Name        string
+	Brand       pgtype.Text
+	ImageUrl    string
+	UnitAndSize pgtype.Text
+	MaxQuantity pgtype.Float8
+}
+
+func (q *Queries) UpsertStoreProduct(ctx context.Context, arg UpsertStoreProductParams) error {
+	_, err := q.db.Exec(ctx, upsertStoreProduct,
+		arg.StoreName,
+		arg.Barcode,
+		arg.StoreSku,
+		arg.Name,
+		arg.Brand,
+		arg.ImageUrl,
+		arg.UnitAndSize,
+		arg.MaxQuantity,
+	)
+	return err
+}
+
 const upsertWoolworthsSession = `-- name: UpsertWoolworthsSession :one
 insert into woolworths_session (store_id, cookies, expires_utc)
 values ($1, $2, $3)
