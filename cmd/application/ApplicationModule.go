@@ -11,8 +11,8 @@ type ApplicationModule struct {
 	products.SyncStoreProductsCommand
 }
 
-func NewApplicationModule(dbContext *persistence.DbContext, woolworthsClient infrastructure.ISupermarketClient) *ApplicationModule {
-	baseCommand := Commands.Command{DbContext: dbContext, WoolworthsClient: woolworthsClient}
+func NewApplicationModule(dbContext *persistence.DbContext, woolworthsClient infrastructure.ISupermarketClient, paknSaveClient infrastructure.ISupermarketClient) *ApplicationModule {
+	baseCommand := Commands.Command{DbContext: dbContext, WoolworthsClient: woolworthsClient, PaknSaveClient: paknSaveClient}
 
 	return &ApplicationModule{
 		SyncStoreProductsCommand: products.SyncStoreProductsCommand{

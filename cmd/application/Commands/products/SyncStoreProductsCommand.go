@@ -4,6 +4,7 @@ import (
 	"GroceryGoApi/cmd/application/Commands"
 	"GroceryGoApi/cmd/infrastructure/models/common"
 	db "GroceryGoApi/cmd/persistence/sqlc-gen"
+	"sync"
 
 	"github.com/ahmetb/go-linq/v4"
 	"github.com/samber/lo"
@@ -13,27 +14,48 @@ type SyncStoreProductsCommand struct {
 	Commands.Command
 }
 
+func WhenAll[T any](fns ...func() T) []T {
+	var wg sync.WaitGroup
+	results := make([]T, len(fns))
+
+	wg.Add(len(fns))
+
+	for i, fn := range fns {
+		go func(i int, fn func() T) {
+			defer wg.Done()
+			results[i] = fn()
+		}(i, fn)
+	}
+
+	wg.Wait()
+	return results
+}
+
 func (c *SyncStoreProductsCommand) Execute() bool {
 	c.DbContext.WithTransaction(func(q *db.Queries) error {
 
 		println("Syncing store products...")
 
 		woolworthsProducts := c.WoolworthsClient.GetProducts()
+		paknSaveProducts := c.PaknSaveClient.GetProducts()
 
-		groupedByStoreNames := lo.GroupByMap(*woolworthsProducts, func(c *common.StoreProduct) (string, string) { return c.StoreName, c.Sku })
+		allProducts := append(*woolworthsProducts, *paknSaveProducts...)
 
-		println(groupedByStoreNames)
-
-		x := linq.FromSlice(*woolworthsProducts).GroupByT(
-			func(c *common.StoreProduct) string { return c.StoreName },
-			func(c *common.StoreProduct) *common.StoreProduct { return c },
-		)
-
-		x.GroupByT(
-			func(c *common.StoreProduct) string { return c.StoreName },
-			func(c *common.StoreProduct) *common.StoreProduct { return c },
-		)
-
+		// here we need to call db /update or instert..
+		//groupedByStoreNames := lo.GroupByMap(allProducts, func(c *common.StoreProduct) (string, string) { return c.StoreName, c.Sku })
+		//
+		//println(groupedByStoreNames)
+		//
+		//x := linq.FromSlice(*woolworthsProducts).GroupByT(
+		//	func(c *common.StoreProduct) string { return c.StoreName },
+		//	func(c *common.StoreProduct) *common.StoreProduct { return c },
+		//)
+		//
+		//x.GroupByT(
+		//	func(c *common.StoreProduct) string { return c.StoreName },
+		//	func(c *common.StoreProduct) *common.StoreProduct { return c },
+		//)
+		//
 		//for _, p := range *requests {
 		//
 		//}
@@ -68,6 +90,10 @@ func (c *SyncStoreProductsCommand) Execute() bool {
 
 		return nil
 	})
+
+	results := WhenAll(c.WoolworthsClient.GetProducts, c.PaknSaveClient.GetProducts)
+
+	println(len(results))
 
 	return true
 }

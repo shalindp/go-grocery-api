@@ -42,7 +42,8 @@ func NewWoolworthsClient(httpClient *http.Client, log *zerolog.Logger) ISupermar
 				},
 				cookies: nil,
 			},
-			jobQueue: make(chan SupermarketRequest, 1000000),
+			jobQueue:    make(chan *SupermarketRequest, 1000000),
+			debugEnable: true,
 		},
 	}
 
@@ -60,7 +61,7 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.Category {
 	}
 
 	var response responses.WoolworthsCategoryResponse
-	supermarketRequest := SupermarketRequest{
+	supermarketRequest := &SupermarketRequest{
 		Request:   req,
 		ParseType: &response,
 		Result:    make(chan SupermarketResult),
@@ -75,7 +76,7 @@ func (receiver *WoolworthsClient) GetCategories() *[]*common.Category {
 func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 	categories := receiver.GetCategories()
 	var allProducts []*common.StoreProduct
-	var pendingRequests []SupermarketRequest
+	var pendingRequests []*SupermarketRequest
 
 	for _, category := range *categories {
 		maxPage := int(math.Ceil(float64(category.ProductCount) / float64(120)))
@@ -92,7 +93,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 			}
 
 			var response responses.WoolworthsProductsResponse
-			supermarketRequest := SupermarketRequest{
+			supermarketRequest := &SupermarketRequest{
 				Request:   req,
 				Result:    make(chan SupermarketResult),
 				ParseType: &response,
@@ -101,7 +102,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 			pendingRequests = append(pendingRequests, supermarketRequest)
 			receiver.logger.Info().Str("category", category.Name).Int("page", page).Int("maxPage", maxPage).Msg("fetching products")
 
-			if page == maxPage || len(pendingRequests) >= 1 {
+			if page == maxPage {
 				break
 			}
 			page++
@@ -149,7 +150,7 @@ func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku strin
 	req.AddCookie(aspNet)
 
 	var response responses.WoolworthsPriceResponse
-	supermarketRequest := SupermarketRequest{
+	supermarketRequest := &SupermarketRequest{
 		Request:   req,
 		Result:    make(chan SupermarketResult),
 		ParseType: &response,
@@ -183,7 +184,7 @@ func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *commo
 		receiver.logger.Error().Err(err).Msg("failed to create session requests")
 	}
 
-	supermarketRequest := SupermarketRequest{
+	supermarketRequest := &SupermarketRequest{
 		Request:   req,
 		Result:    make(chan SupermarketResult),
 		ParseType: &responses.WoolworthsRegionResponse{},

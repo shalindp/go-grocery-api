@@ -8,6 +8,7 @@ import (
 type Command struct {
 	DbContext        *persistence.DbContext
 	WoolworthsClient infrastructure.ISupermarketClient
+	PaknSaveClient   infrastructure.ISupermarketClient
 }
 
 type ICommand[TReq any, TResp any] interface {

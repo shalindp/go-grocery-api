@@ -41,7 +41,7 @@ func main() {
 	paknSaveClient := infrastructure.NewPaknSaveClient(httpClient, logger.GetLogger())
 
 	persistenceModule := persistence.NewPersistenceModule()
-	applicationModule := application.NewApplicationModule(persistenceModule, woolworthsClient)
+	applicationModule := application.NewApplicationModule(persistenceModule, woolworthsClient, paknSaveClient)
 	presentation.NewPresentationModule(persistenceModule, server, applicationModule, woolworthsClient, paknSaveClient)
 
 	defer persistenceModule.Pool.Close()

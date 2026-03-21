@@ -40,7 +40,7 @@ func NewPaknSaveClient(httpClient *http.Client, log *zerolog.Logger) ISupermarke
 			logger:     log,
 			settings: SupermarketClientSettings{
 				DelayBetweenMs: 300,
-				BatchSize:      7,
+				BatchSize:      50,
 				baseUrl:        "https://api-prod.paknsave.co.nz/v1/edge/",
 				headers: map[string]string{
 					"Content-Type": "application/json",
@@ -49,7 +49,7 @@ func NewPaknSaveClient(httpClient *http.Client, log *zerolog.Logger) ISupermarke
 				},
 				cookies: nil,
 			},
-			jobQueue:    make(chan SupermarketRequest, 100000000),
+			jobQueue:    make(chan *SupermarketRequest, 100000),
 			debugEnable: true,
 		},
 		"",
@@ -72,7 +72,7 @@ func (receiver *PaknSaveClient) GetCategories() *[]*common.Category {
 	}
 
 	var response []responses.PaknSaveCategoryResponse
-	request := SupermarketRequest{
+	request := &SupermarketRequest{
 		Request:   req,
 		ParseType: &response,
 		Result:    make(chan SupermarketResult),
@@ -81,14 +81,14 @@ func (receiver *PaknSaveClient) GetCategories() *[]*common.Category {
 	result := <-request.Result
 	categories := result.Value.(*[]responses.PaknSaveCategoryResponse)
 
-	var productRequests []SupermarketRequest
-	for i, _ := range *categories {
+	var productRequests []*SupermarketRequest
+	for i := range *categories {
 		request := receiver.createProductsRequest(session, &(*categories)[i].Name, 0, 0)
 		productRequests = append(productRequests, request)
 	}
 
-	for i, request := range productRequests {
-		response := <-request.Result
+	for i, req := range productRequests {
+		response := <-req.Result
 		products := response.Value.(*responses.PaknSaveProductsResponse)
 		(*categories)[i].ProductCount = products.MaxPages
 	}
@@ -103,7 +103,8 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 	session := receiver.createSession()
 
 	var allProducts []*common.StoreProduct
-	var pendingRequests []SupermarketRequest
+	var parsedPaknSaveProducts []responses.PaknSaveProductResponse
+	var pendingRequests []*SupermarketRequest
 
 	for _, category := range *categories {
 		maxPages := category.ProductCount
@@ -123,34 +124,36 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 
 	for _, request := range pendingRequests {
 		result := <-request.Result
-		receiver.addProductResponse(session, result, allProducts)
+		paknSaveProducts := receiver.addProductResponse(session, result, &allProducts)
+		parsedPaknSaveProducts = append(parsedPaknSaveProducts, paknSaveProducts.Products...)
 	}
 
+	receiver.populateProductDetails(session, &parsedPaknSaveProducts, &allProducts)
+
 	// save images to disk
-	//receiver.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
+	receiver.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
 
 	// save to db (store-products table)
 	return &allProducts
 }
 
-func (receiver *PaknSaveClient) populateProductDetails(session *common.Session, paknSaveProducts *responses.PaknSaveProductsResponse) {
+func (receiver *PaknSaveClient) populateProductDetails(session *common.Session, paknSaveProducts *[]responses.PaknSaveProductResponse, allProducts *[]*common.StoreProduct) {
 
-	var productDetailedRequest []SupermarketRequest
+	var productDetailedRequest []*SupermarketRequest
 
-	for _, product := range paknSaveProducts.Products {
+	for _, product := range *paknSaveProducts {
 		url := fmt.Sprintf("%sstore/3404c253-577f-45ca-b301-c98312e46efb/product/%s",
 			receiver.settings.baseUrl, product.ProductId)
-		req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
-		receiver.AddHeadersWithAccessToken(req, session)
+		httpReq, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
+		receiver.AddHeadersWithAccessToken(httpReq, session)
 		if err != nil {
 			receiver.logger.Error().Err(err).Msg("failed to create products productDetailedRequest")
 		}
 
-		var response responses.PaknSaveProductDetailsResponse
-		supermarketRequest := SupermarketRequest{
-			Request:   req,
+		supermarketRequest := &SupermarketRequest{
+			Request:   httpReq,
 			Result:    make(chan SupermarketResult),
-			ParseType: &response,
+			ParseType: &responses.PaknSaveProductDetailsResponse{},
 		}
 		receiver.QueueJob(supermarketRequest)
 
@@ -160,19 +163,18 @@ func (receiver *PaknSaveClient) populateProductDetails(session *common.Session, 
 	for i, request := range productDetailedRequest {
 		result := <-request.Result
 		productDetails := result.Value.(*responses.PaknSaveProductDetailsResponse)
-		paknSaveProducts.Products[i].Sku = productDetails.Sku
+		(*allProducts)[i].Barcode = productDetails.Sku
 	}
 }
 
-func (receiver *PaknSaveClient) addProductResponse(session *common.Session, result SupermarketResult, allProducts []*common.StoreProduct) (parsedPaknSaveProducts *responses.PaknSaveProductsResponse) {
+func (receiver *PaknSaveClient) addProductResponse(session *common.Session, result SupermarketResult, allProducts *[]*common.StoreProduct) (parsedPaknSaveProducts *responses.PaknSaveProductsResponse) {
 	paknSaveProducts := result.Value.(*responses.PaknSaveProductsResponse)
-	receiver.populateProductDetails(session, paknSaveProducts)
 	products := mappers.MapPaknSaveProducts(paknSaveProducts)
-	allProducts = append(allProducts, *products...)
+	*allProducts = append(*allProducts, *products...)
 	return paknSaveProducts
 }
 
-func (receiver *PaknSaveClient) createProductsRequest(session *common.Session, category *string, page int, maxPage int) SupermarketRequest {
+func (receiver *PaknSaveClient) createProductsRequest(session *common.Session, category *string, page int, maxPage int) *SupermarketRequest {
 	url := fmt.Sprintf("%ssearch/paginated/products",
 		receiver.settings.baseUrl)
 
@@ -184,7 +186,7 @@ func (receiver *PaknSaveClient) createProductsRequest(session *common.Session, c
 	}
 
 	var response responses.PaknSaveProductsResponse
-	supermarketRequest := SupermarketRequest{
+	supermarketRequest := &SupermarketRequest{
 		Request:   req,
 		Result:    make(chan SupermarketResult),
 		ParseType: &response,
@@ -251,7 +253,7 @@ func (receiver *PaknSaveClient) createSession() *common.Session {
 	receiver.AddHeaders(req)
 
 	var response responses.PaknSaveSessionResponse
-	request := SupermarketRequest{
+	request := &SupermarketRequest{
 		Request:   req,
 		Result:    make(chan SupermarketResult),
 		ParseType: &response,
