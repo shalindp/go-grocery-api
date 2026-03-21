@@ -31,7 +31,8 @@ func NewWoolworthsClient(httpClient *http.Client, log *zerolog.Logger) ISupermar
 			httpClient: httpClient,
 			logger:     log,
 			settings: SupermarketClientSettings{
-				DelayBetweenMs: 600,
+				Name:           "Woolworths",
+				DelayBetweenMs: 300,
 				BatchSize:      6,
 				baseUrl:        "https://www.woolworths.co.nz",
 				headers: map[string]string{
@@ -100,9 +101,9 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 			}
 			receiver.QueueJob(supermarketRequest)
 			pendingRequests = append(pendingRequests, supermarketRequest)
-			receiver.logger.Info().Str("category", category.Name).Int("page", page).Int("maxPage", maxPage).Msg("fetching products")
+			receiver.logger.Info().Str("Store Name", receiver.settings.Name).Str("category", category.Name).Int("page", page).Int("maxPage", maxPage).Msg("fetching products")
 
-			if page == maxPage || len(pendingRequests) >= 1 {
+			if page == maxPage {
 				break
 			}
 			page++

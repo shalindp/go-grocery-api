@@ -39,6 +39,7 @@ func NewPaknSaveClient(httpClient *http.Client, log *zerolog.Logger) ISupermarke
 			httpClient: httpClient,
 			logger:     log,
 			settings: SupermarketClientSettings{
+				Name:           "PaknSave",
 				DelayBetweenMs: 300,
 				BatchSize:      50,
 				baseUrl:        "https://api-prod.paknsave.co.nz/v1/edge/",
@@ -113,13 +114,14 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 			nextRequest := receiver.createProductsRequest(session, &category.Name, page, maxPages)
 			pendingRequests = append(pendingRequests, nextRequest)
 
-			if page == maxPages || len(pendingRequests) >= 1 {
+			if page == maxPages {
 				break
 			}
 
 			page++
 
 		}
+		receiver.logger.Info().Str("Store Name", receiver.settings.Name).Str("category", category.Name).Int("page", page).Int("maxPage", maxPages).Msg("fetching products")
 	}
 
 	for _, request := range pendingRequests {

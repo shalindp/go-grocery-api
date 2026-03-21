@@ -3,7 +3,6 @@ package infrastructure
 import (
 	"GroceryGoApi/cmd/infrastructure/models/common"
 	"encoding/json"
-	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -25,6 +24,7 @@ type ISupermarketClient interface {
 }
 
 type SupermarketClientSettings struct {
+	Name           string
 	DelayBetweenMs int
 	BatchSize      int
 	baseUrl        string
@@ -63,7 +63,6 @@ func (receiver *SupermarketClient) processJobs() {
 
 		for {
 			batchCounter++
-			currentBatchNum := batchCounter
 			batch := make([]*SupermarketRequest, 0, receiver.settings.BatchSize)
 
 			collecting := true
@@ -80,18 +79,7 @@ func (receiver *SupermarketClient) processJobs() {
 						if !ok {
 							return
 						}
-						queueDepth := len(receiver.jobQueue)
 						batch = append(batch, job)
-
-						if receiver.debugEnable {
-							receiver.logger.Debug().
-								Int("queueDepth", queueDepth).
-								Int("batchesAhead", queueDepth/receiver.settings.BatchSize).
-								Int("batchNumber", currentBatchNum).
-								Int("jobInBatch", len(batch)).
-								Str("path", fmt.Sprintf(job.Request.URL.RawPath, job.Request.URL.RawQuery)).
-								Msg("job received")
-						}
 
 						if !batchTimer.Stop() {
 							select {
@@ -147,25 +135,13 @@ func (receiver *SupermarketClient) processJobs() {
 						return
 					}
 
-					if receiver.debugEnable {
-						receiver.logger.Debug().
-							Int("batchNumber", currentBatchNum).
-							Int("jobInBatch", jobIndex+1).
-							Str("path", j.Request.URL.Path).
-							Int("status", resp.StatusCode).
-							Int("bodyLen", len(body)).
-							Msg("response received")
-					}
-
 					if resp.StatusCode != http.StatusOK {
 						receiver.logger.Error().Int("status", resp.StatusCode).Str("path", j.Request.URL.Host+j.Request.URL.Path+j.Request.URL.RawQuery).Str("body", string(body)).Msg("received non-success status code")
-						return
 					}
 
 					if j.ParseType != nil {
 						if err := json.Unmarshal(body, j.ParseType); err != nil {
 							receiver.logger.Error().Err(err).Msg("failed to unmarshal response")
-							return
 						}
 
 					}
@@ -256,5 +232,5 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 	}
 
 	wg.Wait()
-	receiver.logger.Info().Msg("successfully downloaded and converted all images")
+	receiver.logger.Info().Str("Store Name", receiver.settings.Name).Msg("successfully downloaded and converted all images")
 }
