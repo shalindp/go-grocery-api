@@ -23,7 +23,8 @@ func MapWoolWoolworthsCategories(source *responses.WoolworthsCategoryResponse) *
 
 func mapPaknSaveCategory(source *responses.PaknSaveCategoryResponse) *common.Category {
 	return &common.Category{
-		Name: source.Name,
+		Name:         source.Name,
+		ProductCount: source.ProductCount,
 	}
 }
 

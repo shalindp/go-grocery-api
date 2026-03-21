@@ -49,7 +49,5 @@ func CreatePaknSaveProductsQueryPayload(category string, page int) *bytes.Buffer
 		fmt.Printf("failed to marshal payload: %v\n", err)
 	}
 
-	println("payload: ", string(body))
-
 	return bytes.NewBuffer(body)
 }
