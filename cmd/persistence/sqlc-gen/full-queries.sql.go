@@ -284,6 +284,49 @@ func (q *Queries) DeleteWoolworthsSession(ctx context.Context, storeID string) e
 	return err
 }
 
+const getAllStoreProducts = `-- name: GetAllStoreProducts :many
+select store_product.store_product_id, store_product.store_name, store_product.barcode, store_product.store_sku, store_product.name, store_product.brand, store_product.image_url, store_product.unit_and_size, store_product.max_quantity, store_product.is_deleted, store_product.created_utc, store_product.last_updated_utc
+from store_product
+where is_deleted = false
+`
+
+type GetAllStoreProductsRow struct {
+	StoreProduct StoreProduct
+}
+
+func (q *Queries) GetAllStoreProducts(ctx context.Context) ([]GetAllStoreProductsRow, error) {
+	rows, err := q.db.Query(ctx, getAllStoreProducts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllStoreProductsRow
+	for rows.Next() {
+		var i GetAllStoreProductsRow
+		if err := rows.Scan(
+			&i.StoreProduct.StoreProductID,
+			&i.StoreProduct.StoreName,
+			&i.StoreProduct.Barcode,
+			&i.StoreProduct.StoreSku,
+			&i.StoreProduct.Name,
+			&i.StoreProduct.Brand,
+			&i.StoreProduct.ImageUrl,
+			&i.StoreProduct.UnitAndSize,
+			&i.StoreProduct.MaxQuantity,
+			&i.StoreProduct.IsDeleted,
+			&i.StoreProduct.CreatedUtc,
+			&i.StoreProduct.LastUpdatedUtc,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAppUserByID = `-- name: GetAppUserByID :one
 select app_user_id, username, password_hash, is_deleted, created_utc, last_updated_utc from app_user
 where app_user_id = $1 and is_deleted = false

@@ -33,3 +33,8 @@ ON CONFLICT (store_name, store_sku) DO UPDATE SET
     max_quantity = EXCLUDED.max_quantity,
     last_updated_utc = now();
 
+-- name: GetAllStoreProducts :many
+select sqlc.embed(store_product)
+from store_product
+where is_deleted = false;
+

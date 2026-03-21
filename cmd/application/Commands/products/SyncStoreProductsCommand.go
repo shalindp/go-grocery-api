@@ -2,31 +2,15 @@ package products
 
 import (
 	"GroceryGoApi/cmd/application/Commands"
+	"GroceryGoApi/cmd/infrastructure/models/common"
 	db "GroceryGoApi/cmd/persistence/sqlc-gen"
-	"sync"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/samber/lo"
 )
 
 type SyncStoreProductsCommand struct {
 	Commands.Command
-}
-
-func WhenAll[T any](fns ...func() T) []T {
-	var wg sync.WaitGroup
-	results := make([]T, len(fns))
-
-	wg.Add(len(fns))
-
-	for i, fn := range fns {
-		go func(i int, fn func() T) {
-			defer wg.Done()
-			results[i] = fn()
-		}(i, fn)
-	}
-
-	wg.Wait()
-	return results
 }
 
 func (c *SyncStoreProductsCommand) Execute() bool {
@@ -34,16 +18,14 @@ func (c *SyncStoreProductsCommand) Execute() bool {
 	paknSaveProducts := c.PaknSaveClient.GetProducts()
 
 	allProducts := append(*woolworthsProducts, *paknSaveProducts...)
+	allProducts = lo.UniqBy(allProducts, func(p *common.StoreProduct) string {
+		return p.StoreName + p.Sku
+	})
 
-	println("Syncing", len(allProducts), "store products...")
+	c.Info().Int("products", len(allProducts)).Msg("All products to sync")
 
 	if err := c.DbContext.WithTransaction(func(q *db.Queries) error {
 		for _, p := range allProducts {
-
-			if p.Sku == "" || p.StoreName == "" {
-				println("Skipping product with missing SKU, barcode, or store name:", p.Name)
-				break
-			}
 			err := q.UpsertStoreProduct(c.DbContext, db.UpsertStoreProductParams{
 				StoreName:   p.StoreName,
 				Barcode:     p.Barcode,
@@ -59,10 +41,9 @@ func (c *SyncStoreProductsCommand) Execute() bool {
 			}
 		}
 
-		println("Upserted", len(allProducts), "products")
 		return nil
 	}); err != nil {
-		println("Transaction failed:", err)
+		c.Error().Err(err).Msg("Sync products failed")
 		return false
 	}
 
