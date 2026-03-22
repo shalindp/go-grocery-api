@@ -94,6 +94,55 @@ func (q *Queries) CreateProductStoreProduct(ctx context.Context, arg CreateProdu
 	return i, err
 }
 
+const createProductWithJunction = `-- name: CreateProductWithJunction :many
+WITH new_product AS (
+    INSERT INTO product (barcode, brand, name, image_url, unit_and_size, max_quantity)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING product_id, barcode
+)
+INSERT INTO product_store_product (product_id, store_product_id)
+SELECT np.product_id, sp.store_product_id
+FROM new_product np
+JOIN store_product sp ON sp.barcode = np.barcode AND sp.is_deleted = false
+RETURNING product_id, store_product_id
+`
+
+type CreateProductWithJunctionParams struct {
+	Barcode     string
+	Brand       string
+	Name        string
+	ImageUrl    string
+	UnitAndSize pgtype.Text
+	MaxQuantity pgtype.Float8
+}
+
+func (q *Queries) CreateProductWithJunction(ctx context.Context, arg CreateProductWithJunctionParams) ([]ProductStoreProduct, error) {
+	rows, err := q.db.Query(ctx, createProductWithJunction,
+		arg.Barcode,
+		arg.Brand,
+		arg.Name,
+		arg.ImageUrl,
+		arg.UnitAndSize,
+		arg.MaxQuantity,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProductStoreProduct
+	for rows.Next() {
+		var i ProductStoreProduct
+		if err := rows.Scan(&i.ProductID, &i.StoreProductID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :one
 insert into refresh_token (app_user_id, token, expires_utc)
 values ($1, $2, $3)
@@ -159,6 +208,24 @@ type CreateStoreProductsParams struct {
 	ImageUrl    string
 	UnitAndSize pgtype.Text
 	MaxQuantity pgtype.Float8
+}
+
+const deleteAllProductStoreProducts = `-- name: DeleteAllProductStoreProducts :exec
+DELETE FROM product_store_product
+`
+
+func (q *Queries) DeleteAllProductStoreProducts(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteAllProductStoreProducts)
+	return err
+}
+
+const deleteAllProducts = `-- name: DeleteAllProducts :exec
+DELETE FROM product
+`
+
+func (q *Queries) DeleteAllProducts(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteAllProducts)
+	return err
 }
 
 const deleteAllSelectedStoresByUserID = `-- name: DeleteAllSelectedStoresByUserID :exec

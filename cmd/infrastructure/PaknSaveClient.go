@@ -114,6 +114,7 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 			nextRequest := receiver.createProductsRequest(session, &category.Name, page, maxPages)
 			pendingRequests = append(pendingRequests, nextRequest)
 
+			//if page == maxPage || len(pendingRequests) >= 1 {
 			if page == maxPages {
 				break
 			}

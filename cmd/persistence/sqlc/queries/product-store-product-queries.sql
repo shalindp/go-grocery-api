@@ -24,3 +24,6 @@ where product_id = $1;
 -- name: DeleteProductStoreProductsByStoreProductID :exec
 delete from product_store_product
 where store_product_id = $1;
+
+-- name: DeleteAllProductStoreProducts :exec
+DELETE FROM product_store_product;

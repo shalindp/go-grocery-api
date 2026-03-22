@@ -103,6 +103,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 			pendingRequests = append(pendingRequests, supermarketRequest)
 			receiver.logger.Info().Str("Store Name", receiver.settings.Name).Str("category", category.Name).Int("page", page).Int("maxPage", maxPage).Msg("fetching products")
 
+			//if page == maxPage || len(pendingRequests) >= 1 {
 			if page == maxPage {
 				break
 			}

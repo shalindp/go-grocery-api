@@ -48,6 +48,18 @@ insert into product (barcode, brand, name, image_url, unit_and_size, max_quantit
 values ($1, $2, $3, $4, $5, $6)
 returning *;
 
+-- name: CreateProductWithJunction :many
+WITH new_product AS (
+    INSERT INTO product (barcode, brand, name, image_url, unit_and_size, max_quantity)
+    VALUES (@barcode, @brand, @name, @image_url, @unit_and_size, @max_quantity)
+    RETURNING product_id, barcode
+)
+INSERT INTO product_store_product (product_id, store_product_id)
+SELECT np.product_id, sp.store_product_id
+FROM new_product np
+JOIN store_product sp ON sp.barcode = np.barcode AND sp.is_deleted = false
+RETURNING product_id, store_product_id;
+
 -- name: GetProductByID :one
 select * from product
 where product_id = $1 and is_deleted = false;
@@ -75,6 +87,9 @@ returning *;
 update product
 set is_deleted = true, last_updated_utc = now()
 where product_id = $1;
+
+-- name: DeleteAllProducts :exec
+DELETE FROM product;
 -- name: CreateProductStoreProduct :one
 insert into product_store_product (product_id, store_product_id)
 values ($1, $2)
@@ -101,6 +116,9 @@ where product_id = $1;
 -- name: DeleteProductStoreProductsByStoreProductID :exec
 delete from product_store_product
 where store_product_id = $1;
+
+-- name: DeleteAllProductStoreProducts :exec
+DELETE FROM product_store_product;
 -- name: CreateRefreshToken :one
 insert into refresh_token (app_user_id, token, expires_utc)
 values ($1, $2, $3)
