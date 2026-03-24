@@ -3,6 +3,8 @@ package application
 import (
 	"GroceryGoApi/cmd/application/Commands"
 	"GroceryGoApi/cmd/application/Commands/products"
+	"GroceryGoApi/cmd/application/Queries"
+	cmdProducts "GroceryGoApi/cmd/application/Queries/products"
 	"GroceryGoApi/cmd/infrastructure"
 	"GroceryGoApi/cmd/persistence"
 
@@ -11,6 +13,7 @@ import (
 
 type ApplicationModule struct {
 	products.SyncStoreProductsCommand
+	cmdProducts.SearchProductsQuery
 }
 
 func NewApplicationModule(logger *zerolog.Logger, dbContext *persistence.DbContext, woolworthsClient infrastructure.ISupermarketClient, paknSaveClient infrastructure.ISupermarketClient) *ApplicationModule {
@@ -21,9 +24,19 @@ func NewApplicationModule(logger *zerolog.Logger, dbContext *persistence.DbConte
 		Logger:           logger,
 	}
 
+	baseQuery := Queries.Query{
+		DbContext:        dbContext,
+		WoolworthsClient: woolworthsClient,
+		PaknSaveClient:   paknSaveClient,
+		Logger:           logger,
+	}
+
 	return &ApplicationModule{
 		SyncStoreProductsCommand: products.SyncStoreProductsCommand{
-			Command: baseCommand,
+			Command: &baseCommand,
+		},
+		SearchProductsQuery: cmdProducts.SearchProductsQuery{
+			Query: &baseQuery,
 		},
 	}
 }

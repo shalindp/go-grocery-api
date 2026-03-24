@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"strconv"
+
+	"GroceryGoApi/cmd/application/Queries/products"
 	"GroceryGoApi/cmd/presentation/models/requests"
 
 	"github.com/labstack/echo/v5"
@@ -16,6 +19,37 @@ func (receiver *ProductsController) RegisterPaths() {
 
 	api.GET("/products", func(c *echo.Context) error {
 		result := (*receiver.PaknSaveClient).GetProducts()
+		return c.JSON(200, result)
+	})
+
+	api.GET("/search", func(c *echo.Context) error {
+		searchTerm := c.QueryParam("term")
+		limitValue := 20
+		skipValue := 0
+
+		if limitParam := c.QueryParam("limit"); limitParam != "" {
+			if parsed, err := strconv.Atoi(limitParam); err == nil && parsed > 0 {
+				limitValue = parsed
+			}
+		}
+		if skipParam := c.QueryParam("skip"); skipParam != "" {
+			if parsed, err := strconv.Atoi(skipParam); err == nil && parsed >= 0 {
+				skipValue = parsed
+			}
+		}
+
+		if searchTerm == "" {
+			return c.JSON(400, map[string]string{"error": "search term is required"})
+		}
+
+		result, err := receiver.SearchProductsQuery.Execute(c.Request().Context(), products.SearchProductsRequest{
+			Term:  searchTerm,
+			Limit: limitValue,
+			Skip:  skipValue,
+		})
+		if err != nil {
+			return c.JSON(500, map[string]string{"error": err.Error()})
+		}
 		return c.JSON(200, result)
 	})
 

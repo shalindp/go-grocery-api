@@ -2,6 +2,8 @@ package infrastructure
 
 import (
 	"GroceryGoApi/cmd/infrastructure/models/common"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"image"
 	_ "image/jpeg"
@@ -180,6 +182,8 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 	completed := 0
 	var mu sync.Mutex
 
+	hashToFiles := make(map[string][]string)
+
 	for i, product := range allProducts {
 		wg.Add(1)
 		go func(i int, product *common.StoreProduct) {
@@ -220,7 +224,9 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 			}
 			f.Close()
 
+			hash := computeFileHash(filename)
 			mu.Lock()
+			hashToFiles[hash] = append(hashToFiles[hash], filename)
 			completed++
 			percentage := float32(completed) / float32(len(allProducts)) * 100
 			mu.Unlock()
@@ -232,5 +238,36 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 	}
 
 	wg.Wait()
+
+	receiver.cleanupDuplicateImages(hashToFiles)
+
 	receiver.logger.Info().Str("Store Name", receiver.settings.Name).Msg("successfully downloaded and converted all images")
+}
+
+func computeFileHash(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	hash := sha256.Sum256(data)
+	return hex.EncodeToString(hash[:])
+}
+
+func (receiver *SupermarketClient) cleanupDuplicateImages(hashToFiles map[string][]string) {
+	const duplicateThreshold = 5
+
+	deletedCount := 0
+	for _, files := range hashToFiles {
+		if len(files) >= duplicateThreshold {
+			for _, f := range files {
+				if err := os.Remove(f); err == nil {
+					deletedCount++
+				}
+			}
+		}
+	}
+
+	if deletedCount > 0 {
+		receiver.logger.Info().Int("count", deletedCount).Msg("deleted duplicate placeholder images")
+	}
 }

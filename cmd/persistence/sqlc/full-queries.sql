@@ -90,6 +90,22 @@ where product_id = $1;
 
 -- name: DeleteAllProducts :exec
 DELETE FROM product;
+
+-- name: GetAllProducts :many
+select p.product_id,
+       p.barcode,
+       p.image_url,
+       p.brand,
+       p.name,
+       p.unit_and_size,
+       p.max_quantity,
+       sp.store_sku,
+       sp.store_name
+from product p
+         join product_store_product psp on p.product_id = psp.product_id
+         join store_product sp on psp.store_product_id = sp.store_product_id
+where p.is_deleted = false
+order by p.product_id asc;
 -- name: CreateProductStoreProduct :one
 insert into product_store_product (product_id, store_product_id)
 values ($1, $2)

@@ -77,7 +77,12 @@ sqlc generate
 
 **Functions:**
 - Use descriptive, verb-based names
-- Use short receiver names (e.g., `receiver`, `s`, `c`)
+- Use descriptive receiver names (e.g., `receiver`, `controller`, `service`) - NEVER use single letter names like `c`, `s`, `r`
+
+**Variables:**
+- Always use full, descriptive names (e.g., `productName`, `searchTerm`, `maxQuantity`)
+- NEVER use single letter variable names (e.g., `i`, `j`, `k`, `n`, `s`, `c`)
+- Loop iterators should be descriptive (e.g., `index`, `productIndex`) or use `for i := range` syntax when index is needed
 
 ### Import Organization
 

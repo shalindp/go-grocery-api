@@ -351,6 +351,65 @@ func (q *Queries) DeleteWoolworthsSession(ctx context.Context, storeID string) e
 	return err
 }
 
+const getAllProducts = `-- name: GetAllProducts :many
+select p.product_id,
+       p.barcode,
+       p.image_url,
+       p.brand,
+       p.name,
+       p.unit_and_size,
+       p.max_quantity,
+       sp.store_sku,
+       sp.store_name
+from product p
+         join product_store_product psp on p.product_id = psp.product_id
+         join store_product sp on psp.store_product_id = sp.store_product_id
+where p.is_deleted = false
+order by p.product_id asc
+`
+
+type GetAllProductsRow struct {
+	ProductID   pgtype.UUID
+	Barcode     string
+	ImageUrl    string
+	Brand       string
+	Name        string
+	UnitAndSize pgtype.Text
+	MaxQuantity pgtype.Float8
+	StoreSku    string
+	StoreName   string
+}
+
+func (q *Queries) GetAllProducts(ctx context.Context) ([]GetAllProductsRow, error) {
+	rows, err := q.db.Query(ctx, getAllProducts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllProductsRow
+	for rows.Next() {
+		var i GetAllProductsRow
+		if err := rows.Scan(
+			&i.ProductID,
+			&i.Barcode,
+			&i.ImageUrl,
+			&i.Brand,
+			&i.Name,
+			&i.UnitAndSize,
+			&i.MaxQuantity,
+			&i.StoreSku,
+			&i.StoreName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAllStoreProducts = `-- name: GetAllStoreProducts :many
 select store_product.store_product_id, store_product.store_name, store_product.barcode, store_product.store_sku, store_product.name, store_product.brand, store_product.image_url, store_product.unit_and_size, store_product.max_quantity, store_product.is_deleted, store_product.created_utc, store_product.last_updated_utc
 from store_product

@@ -10,7 +10,7 @@ import (
 )
 
 type SyncStoreProductsCommand struct {
-	Commands.Command
+	*Commands.Command
 }
 
 func (c *SyncStoreProductsCommand) Execute() bool {
