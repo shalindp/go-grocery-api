@@ -19,7 +19,7 @@ func MapWoolworthsItem(source *responses.WoolworthsItemResponse) *common.StorePr
 }
 
 func MapWoolworthsProduct(source *responses.WoolworthsProductsResponse) *[]*common.StoreProduct {
-	result := MapSlicePtr(source.Product.Items, MapWoolworthsItem)
+	result := MapSlicePtr(source.Products.Items, MapWoolworthsItem)
 	return &result
 }
 

@@ -23,6 +23,8 @@ type ISupermarketClient interface {
 	GetCategories() *[]*common.Category
 	GetProductPrice(storeId string, storeSKu string) *common.Price
 	GetProducts() *[]*common.StoreProduct
+
+	SearchProducts(term string, storeId string) *[]*common.StoreProduct
 }
 
 type SupermarketClientSettings struct {

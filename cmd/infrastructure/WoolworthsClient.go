@@ -114,9 +114,9 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 	for _, request := range pendingRequests {
 		result := <-request.Result
 		woolworthsCategoryProducts := result.Value.(*responses.WoolworthsProductsResponse)
-		linq.FromSlice(woolworthsCategoryProducts.Product.Items).WhereT(func(c responses.WoolworthsItemResponse) bool {
-			return c.Type == "Product"
-		}).ToSlice(&woolworthsCategoryProducts.Product.Items)
+		linq.FromSlice(woolworthsCategoryProducts.Products.Items).WhereT(func(c responses.WoolworthsItemResponse) bool {
+			return c.Type == "Products"
+		}).ToSlice(&woolworthsCategoryProducts.Products.Items)
 
 		products := mappers.MapWoolworthsProduct(woolworthsCategoryProducts)
 		allProducts = append(allProducts, *products...)
@@ -167,6 +167,48 @@ func (receiver *WoolworthsClient) GetProductPrice(storeId string, storeSku strin
 	}
 
 	return mappers.MapWoolworthsPrice(woolworthsPriceResponse, &storeId)
+}
+
+func (receiver *WoolworthsClient) SearchProducts(term string, storeId string) *[]*common.StoreProduct {
+	session := receiver.createSessionForRegion(storeId)
+	aga := &http.Cookie{
+		Name:  "aga",
+		Value: session.Aga,
+	}
+
+	aspNet := &http.Cookie{
+		Name:  "ASP.NET_SessionId",
+		Value: session.ASPNET,
+	}
+
+	url := fmt.Sprintf("%s/api/v1/products?target=search&search=sugar&inStockProductsOnly=false&size=%s", receiver.settings.baseUrl, "48")
+
+	req, err := http.NewRequestWithContext(context.Background(), "GET", url, nil)
+	if err != nil {
+		receiver.logger.Error().Err(err).Msg("failed to create woolworths search request")
+	}
+	receiver.AddHeaders(req)
+	req.AddCookie(aga)
+	req.AddCookie(aspNet)
+
+	var response responses.WoolworthsProductsResponse
+	request := &SupermarketRequest{
+		Request:   req,
+		Result:    make(chan SupermarketResult),
+		ParseType: &response,
+	}
+	receiver.QueueJob(request)
+
+	result := <-request.Result
+	productsResponse := result.Value.(*responses.WoolworthsProductsResponse)
+
+	linq.FromSlice(productsResponse.Products.Items).WhereT(func(c responses.WoolworthsItemResponse) bool {
+		return c.Type == "Product"
+	}).ToSlice(&productsResponse.Products.Items)
+
+	products := mappers.MapWoolworthsProduct(productsResponse)
+
+	return products
 }
 
 func (receiver *WoolworthsClient) createSessionForRegion(regionId string) *common.Session {

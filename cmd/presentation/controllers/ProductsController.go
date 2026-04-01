@@ -1,10 +1,9 @@
 package controllers
 
 import (
-	"strconv"
-
 	"GroceryGoApi/cmd/application/Queries/products"
 	"GroceryGoApi/cmd/presentation/models/requests"
+	"strconv"
 
 	"github.com/labstack/echo/v5"
 )
@@ -26,7 +25,7 @@ func (receiver *ProductsController) RegisterPaths() {
 		searchTerm := c.QueryParam("term")
 		limitValue := 20
 		skipValue := 0
-
+		//
 		if limitParam := c.QueryParam("limit"); limitParam != "" {
 			if parsed, err := strconv.Atoi(limitParam); err == nil && parsed > 0 {
 				limitValue = parsed
@@ -42,6 +41,7 @@ func (receiver *ProductsController) RegisterPaths() {
 			return c.JSON(400, map[string]string{"error": "search term is required"})
 		}
 
+		//products := (*receiver.WoolworthsClient).SearchProducts(searchTerm, "1224920")
 		result, err := receiver.SearchProductsQuery.Execute(c.Request().Context(), products.SearchProductsRequest{
 			Term:  searchTerm,
 			Limit: limitValue,

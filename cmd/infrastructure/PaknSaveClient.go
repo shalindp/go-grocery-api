@@ -19,6 +19,11 @@ type PaknSaveClient struct {
 	accessToken string
 }
 
+func (receiver *PaknSaveClient) SearchProducts(term string, storeId string) *[]*common.StoreProduct {
+	//TODO implement me
+	panic("implement me")
+}
+
 func (receiver *PaknSaveClient) GetProductPrice(storeId string, storeSKu string) *common.Price {
 	//TODO implement me
 	panic("implement me")

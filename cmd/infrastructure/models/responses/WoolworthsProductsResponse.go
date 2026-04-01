@@ -1,7 +1,7 @@
 package responses
 
 type WoolworthsProductsResponse struct {
-	Product WoolworthsProductResponse `json:"products"`
+	Products WoolworthsProductResponse `json:"products"`
 }
 
 type WoolworthsProductResponse struct {
