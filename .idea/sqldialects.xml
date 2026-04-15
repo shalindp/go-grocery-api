@@ -21,6 +21,6 @@
     <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/schemas/selected-stores-schema.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/schemas/store-product-schema.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/schemas/woolworths-session-schema.sql" dialect="GenericSQL" />
-    <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/seeds.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/seeds.sql" dialect="PostgreSQL" />
   </component>
 </project>

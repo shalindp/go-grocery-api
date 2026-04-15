@@ -202,14 +202,14 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 
 			resp, err := receiver.httpClient.Get(product.ImgUrl)
 			if err != nil {
-				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to download image")
+				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Str("url", product.ImgUrl).Msg("failed to download image")
 				return
 			}
 			defer resp.Body.Close()
 
 			img, _, err := image.Decode(resp.Body)
 			if err != nil {
-				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Msg("failed to decode image")
+				receiver.logger.Error().Err(err).Str("barcode", product.Barcode).Str("url", product.ImgUrl).Msg("failed to decode image")
 				return
 			}
 

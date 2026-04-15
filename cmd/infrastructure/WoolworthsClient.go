@@ -115,7 +115,7 @@ func (receiver *WoolworthsClient) GetProducts() *[]*common.StoreProduct {
 		result := <-request.Result
 		woolworthsCategoryProducts := result.Value.(*responses.WoolworthsProductsResponse)
 		linq.FromSlice(woolworthsCategoryProducts.Products.Items).WhereT(func(c responses.WoolworthsItemResponse) bool {
-			return c.Type == "Products"
+			return c.Type == "Product"
 		}).ToSlice(&woolworthsCategoryProducts.Products.Items)
 
 		products := mappers.MapWoolworthsProduct(woolworthsCategoryProducts)
