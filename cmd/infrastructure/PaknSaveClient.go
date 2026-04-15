@@ -139,7 +139,7 @@ func (receiver *PaknSaveClient) GetProducts() *[]*common.StoreProduct {
 	receiver.populateProductDetails(session, &parsedPaknSaveProducts, &allProducts)
 
 	// save images to disk
-	receiver.DownloadProductImages(allProducts, "cmd/presentation/static", 80)
+	receiver.DownloadProductImages(allProducts, "cmd/presentation/static/product-img", 80)
 
 	// save to db (store-products table)
 	return &allProducts
