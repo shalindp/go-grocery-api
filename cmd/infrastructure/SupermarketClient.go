@@ -178,7 +178,7 @@ func (receiver *SupermarketClient) DownloadProductImages(allProducts []*common.S
 		quality = 100
 	}
 
-	const maxConcurrent = 50
+	const maxConcurrent = 10
 	semaphore := make(chan struct{}, maxConcurrent)
 	var wg sync.WaitGroup
 	completed := 0
