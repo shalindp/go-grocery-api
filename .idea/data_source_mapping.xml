@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/full-queries.sql" value="a5bdd323-570c-4b3c-b53e-c119d589c288" />
+    <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/full-schema.sql" value="a5bdd323-570c-4b3c-b53e-c119d589c288" />
+    <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/reset-db.sql" value="a5bdd323-570c-4b3c-b53e-c119d589c288" />
+    <file url="file://$PROJECT_DIR$/cmd/persistence/sqlc/seeds.sql" value="a5bdd323-570c-4b3c-b53e-c119d589c288" />
+  </component>
+</project>
